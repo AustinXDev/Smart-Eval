@@ -106,6 +106,14 @@ final class ApiActivityLogger
         'admin/accounts/create.php' => ['module' => 'accounts', 'action' => 'create', 'target' => 'admin', 'id' => 'admin_id', 'text' => 'Added administrator {full_name} ({username})', 'keep' => ['role', 'status']],
         'admin/accounts/update.php' => ['module' => 'accounts', 'action' => 'update', 'target' => 'admin', 'id' => 'admin_id', 'lookup' => ['admin' => 'admin_id'], 'text' => 'Updated administrator {full_name} ({username})', 'keep' => ['role', 'status']],
         'admin/accounts/delete.php' => ['module' => 'accounts', 'action' => 'delete', 'target' => 'admin', 'id' => 'admin_id', 'lookup' => ['admin' => 'admin_id'], 'text' => 'Removed administrator {full_name} ({username})', 'prefer_lookup' => true],
+
+        // Settings. Passwords and the PIN are never stored (see SECRET_KEY).
+        'admin/settings/save.php'          => ['module' => 'settings', 'action' => 'update', 'text' => 'Updated {section} settings', 'counts' => true],
+        'admin/settings/profile.php'       => ['module' => 'settings', 'action' => 'update_profile', 'text' => 'Updated own profile ({full_name})'],
+        'admin/settings/password.php'      => ['module' => 'settings', 'action' => 'change_password', 'text' => 'Changed own password'],
+        'admin/settings/pin.php'           => ['module' => 'settings', 'action' => 'change_pin', 'text' => 'Changed Account Management PIN'],
+        'admin/settings/revoke_device.php' => ['module' => 'settings', 'action' => 'revoke_device', 'text' => 'Removed trusted device(s)'],
+        'admin/settings/test_email.php'    => ['module' => 'settings', 'action' => 'test_email', 'text' => 'Sent a test email'],
     ];
 
     /**

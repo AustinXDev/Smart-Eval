@@ -12,7 +12,8 @@ export function createForm(store, { onChange }) {
   const starters = [...document.querySelectorAll("[data-starter]")];
   const itemsDone = document.getElementById("itemsDone");
   const jumpButton = document.getElementById("jumpBtn");
-  const { min, max } = { min: 10, max: Number(textarea.maxLength) || 500 };
+  // Limits from Settings > Evaluation (see window.EVAL_PAGE.comment).
+  const { min = 10, max = Number(textarea.maxLength) || 500 } = window.EVAL_PAGE?.comment ?? {};
 
   const teacherId = () => store.teachers[store.current].id;
   const reduceMotion = () =>

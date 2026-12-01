@@ -134,7 +134,7 @@ function renderTrend(trend, period) {
 
   if (labels.length) {
     const first = parseDate(`${labels[0]} 00:00:00`);
-    const last = parseDate(`${labels.at(-1)} 00:00:00`);
+    const last = parseDate(`${labels[labels.length - 1]} 00:00:00`);
     setText("trend-range", labels.length === 1 ? dateFmt.format(first) : `${shortDateFmt.format(first)} – ${dateFmt.format(last)}`);
   } else {
     setText("trend-range", period ? "No data" : "No active period");

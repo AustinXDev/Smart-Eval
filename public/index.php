@@ -118,6 +118,10 @@ switch ($request) {
         require_once __DIR__ . '/../views/admin/account_management.view.php';
         break;
 
+    case 'settings':
+        require_once __DIR__ . '/../views/admin/settings.view.php';
+        break;
+
     case 'reports-analytics':
         require_once __DIR__ . '/../views/admin/report_analytics.view.php';
         break;

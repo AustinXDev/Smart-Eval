@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\TrustedDeviceServices;
 
 use App\Repositories\TrustedDeviceRepo\TrustedDeviceRepository;
+use App\Services\Settings\Settings;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -12,11 +13,7 @@ use RuntimeException;
 
 final class TrustedDeviceService
 {
-    private const STUDENT_TRUST_DAYS = 365;
-    private const ADMIN_TRUST_DAYS = 7;
 
-    private const STUDENT_MAX_DEVICES = 3;
-    private const ADMIN_MAX_DEVICES = 2;
 
     public function __construct(
         private TrustedDeviceRepository $repository,
@@ -70,12 +67,12 @@ final class TrustedDeviceService
     ): array {
         return match ($accountType) {
             'student' => [
-                'days' => self::STUDENT_TRUST_DAYS,
-                'max_devices' => self::STUDENT_MAX_DEVICES
+                'days' => Settings::int('security.student_trust_days'),
+                'max_devices' => Settings::int('security.student_max_devices')
             ],
             'admin' => [
-                'days' => self::ADMIN_TRUST_DAYS,
-                'max_devices' => self::ADMIN_MAX_DEVICES
+                'days' => Settings::int('security.admin_trust_days'),
+                'max_devices' => Settings::int('security.admin_max_devices')
             ],
             default => throw new InvalidArgumentException(
                 'Invalid account type.'

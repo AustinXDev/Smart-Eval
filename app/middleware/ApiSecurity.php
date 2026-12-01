@@ -62,7 +62,7 @@ final class ApiSecurity
             return ['GET', 'teacher_read'];
         }
 
-        $read = ['admin/analytics/analytics.php', 'admin/dashboard/dashboard.php', 'admin/analytics/get_comment.php', 'admin/analytics/evaluation-history.php', 'admin/analytics/participation-monitoring.php'];
+        $read = ['admin/settings/devices.php', 'admin/analytics/analytics.php', 'admin/dashboard/dashboard.php', 'admin/analytics/get_comment.php', 'admin/analytics/evaluation-history.php', 'admin/analytics/participation-monitoring.php'];
 
         if (in_array($endpoint, $read, true)) {
             return ['GET', 'admin_read'];
@@ -93,6 +93,17 @@ final class ApiSecurity
 
         if (in_array($endpoint, $manageRead, true)) {
             return ['GET', 'admin_manage'];
+        }
+
+        // Settings > My Account: any signed-in administrator, own account only.
+        $readWrite = [
+            'admin/settings/profile.php',
+            'admin/settings/password.php',
+            'admin/settings/revoke_device.php',
+        ];
+
+        if (in_array($endpoint, $readWrite, true)) {
+            return ['POST', 'admin_read'];
         }
 
         $manage = [
@@ -131,7 +142,10 @@ final class ApiSecurity
             'admin/accounts/create.php',
             'admin/accounts/update.php',
             'admin/accounts/delete.php',
-            'admin/accounts/pin.php'
+            'admin/accounts/pin.php',
+            'admin/settings/save.php',
+            'admin/settings/pin.php',
+            'admin/settings/test_email.php'
         ];
 
         if (in_array($endpoint, $manage, true)) {

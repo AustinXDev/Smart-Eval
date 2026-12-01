@@ -6,12 +6,36 @@ function api(path) {
 }
 
 async function json(url, options = {}) {
-  const response = await fetch(url, {
-    credentials: "same-origin",
-    cache: "no-store",
-    ...options,
-    signal: AbortSignal.any([state.abort.signal, AbortSignal.timeout(10000)]),
-  });
+  // AbortSignal.any / AbortSignal.timeout need Safari 17.4 / 16; on older iPhones
+  // they threw before the request was sent, so every session check "failed" and
+  // the expiry warning opened on page load. Combine the signals by hand instead.
+  const controller = new AbortController();
+  const pageSignal = state.abort.signal;
+  const stop = () => controller.abort();
+  if (pageSignal.aborted) stop();
+  else pageSignal.addEventListener("abort", stop, { once: true });
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    stop();
+  }, 10000);
+
+  let response;
+  try {
+    response = await fetch(url, {
+      credentials: "same-origin",
+      cache: "no-store",
+      ...options,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    // A timeout is a failed check, not a page teardown (which is ignored).
+    if (timedOut) throw new Error("Unable to verify your session.");
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    pageSignal.removeEventListener("abort", stop);
+  }
   const result = await response.json();
   if (!response.ok) {
     const error = new Error(result.message || "Unable to verify your session.");
@@ -184,6 +208,19 @@ const AutoLogout = {
       throw new TypeError("loginUrl, logoutUrl and statusUrl are required");
 
     const modal = document.createElement("dialog");
+
+    // <dialog>.showModal() needs Safari 15.4+: fall back to a fixed overlay.
+    if (typeof modal.showModal !== "function") {
+      Object.defineProperty(modal, "open", { get: () => modal.hasAttribute("open") });
+      modal.showModal = () => {
+        modal.setAttribute("open", "");
+        modal.style.cssText = "position:fixed;inset:0;z-index:9999;display:block;max-height:90vh;overflow:auto";
+      };
+      modal.close = () => {
+        modal.removeAttribute("open");
+        modal.style.display = "none";
+      };
+    }
 
     modal.id = "smart-eval-auto-logout";
 

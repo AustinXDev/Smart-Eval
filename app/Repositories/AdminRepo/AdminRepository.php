@@ -224,6 +224,13 @@ class AdminRepository
   }
 
   /** @param array{username:string, full_name:string, email:string, role:string, status:string} $data */
+  /** Settings > My Account: an administrator's own name and email. */
+  public function updateProfile(int $adminId, string $fullName, string $email): void
+  {
+    $stmt = $this->pdo->prepare('UPDATE admins SET full_name = ?, email = ? WHERE admin_id = ?');
+    $stmt->execute([$fullName, $email, $adminId]);
+  }
+
   public function updateAccount(int $adminId, array $data): void
   {
     $stmt = $this->pdo->prepare("

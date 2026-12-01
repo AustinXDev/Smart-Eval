@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
             length: 6,
 
             allowTrustDevice: true,
-            trustDays: 365,
+            trustDays: result.trust_days ?? 7,
 
             onSubmit: async (code, trustDevice) => {
               if (verifyingLoginCode) {

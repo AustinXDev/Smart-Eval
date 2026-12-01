@@ -14,6 +14,7 @@ use App\Repositories\EvaluationRepo\EvaluationStatusRepository;
 use App\Repositories\TeacherRepo\TeacherRepository;
 use App\Repositories\QuestionRepo\QuestionRepositories;
 use App\Services\EvaluationServices\EvaluationStatusService;
+use App\Services\Settings\Settings;
 
 $studentRepo = new StudentRepository($pdo);
 $evaluationRepo = new EvaluationRepository($pdo);
@@ -120,20 +121,18 @@ try {
 
 $itemTotal = count($questions) + 1; // questions + required comment
 
-$ratings = [
-    1 => ['😠', 'Strongly Disagree'],
-    2 => ['🙁', 'Disagree'],
-    3 => ['😐', 'Neutral'],
-    4 => ['🙂', 'Agree'],
-    5 => ['🤩', 'Strongly Agree'],
-];
+// Labels, quick starters and comment limits come from Settings > Evaluation.
+$ratingLabels = Settings::get('evaluation.rating_labels');
+$ratings = [];
+foreach (['😠', '🙁', '😐', '🙂', '🤩'] as $i => $emoji) {
+    $ratings[$i + 1] = [$emoji, $ratingLabels[$i]];
+}
 
 // Quick starters: chip label => text placed in the comment box (one at a time; picking another replaces it).
-$starters = [
-    'Clear explanations'        => 'Explains complex topics clearly and provides helpful examples during class.',
-    'Supportive & approachable' => 'Very approachable, patient, and responsive when students need guidance.',
-    'Organized & fair'          => 'Well-organized lessons and fair grading criteria throughout the semester.',
-];
+$starters = array_column(Settings::get('evaluation.starters'), 'text', 'label');
+
+$commentMin = Settings::int('evaluation.comment_min');
+$commentMax = Settings::int('evaluation.comment_max');
 
 ?>
 <!DOCTYPE html>
@@ -330,8 +329,8 @@ $starters = [
                             <span id="itemsDone" class="ff-mono rounded-md border border-[#C7D2FE] bg-[#EEF2FF] px-2.5 py-1 text-xs font-semibold text-[#4338CA]">0 / <?= $itemTotal ?> Completed</span>
                         </div>
                         <p class="mt-1.5 text-sm text-[#475569]">
-                            Select an emote from <strong class="font-semibold text-[#0F172A]">Strongly Disagree</strong> to
-                            <strong class="font-semibold text-[#0F172A]">Strongly Agree</strong> for all <?= count($questions) ?> items, plus your written feedback.
+                            Select an emote from <strong class="font-semibold text-[#0F172A]"><?= $e($ratings[1][1]) ?></strong> to
+                            <strong class="font-semibold text-[#0F172A]"><?= $e($ratings[5][1]) ?></strong> for all <?= count($questions) ?> items, plus your written feedback.
                         </p>
                     </div>
                     <button type="button" id="jumpBtn" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-[#C7D2FE] bg-white px-4 text-sm font-semibold text-[#4F46E5] transition-colors hover:bg-[#EEF2FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4F46E5]">
@@ -394,12 +393,12 @@ $starters = [
                             <?php endforeach; ?>
                         </div>
 
-                        <textarea id="commentInput" rows="4" maxlength="500" aria-describedby="commentHelp"
-                            placeholder="Write a short, respectful comment (at least 10 characters)…"
+                        <textarea id="commentInput" rows="4" maxlength="<?= $commentMax ?>" aria-describedby="commentHelp"
+                            placeholder="Write a short, respectful comment (at least <?= $commentMin ?> characters)…"
                             class="mt-4 block min-h-[136px] w-full resize-y rounded-xl border border-[#E2E8F0] bg-white px-4 py-3.5 text-[15px] leading-6 text-[#0F172A] outline-none transition placeholder:text-[#94A3B8] hover:border-[#CBD5E1] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20"></textarea>
                         <div class="mt-3 flex items-center justify-between gap-3 text-sm">
-                            <p id="commentHelp" class="text-[#64748B]" aria-live="polite">At least 10 characters.</p>
-                            <p class="ff-mono shrink-0 text-xs text-[#64748B]"><span id="commentCount">0</span> / 500</p>
+                            <p id="commentHelp" class="text-[#64748B]" aria-live="polite">At least <?= $commentMin ?> characters.</p>
+                            <p class="ff-mono shrink-0 text-xs text-[#64748B]"><span id="commentCount">0</span> / <?= $commentMax ?></p>
                         </div>
                     </li>
                 </ol>
@@ -483,7 +482,7 @@ $starters = [
             'questions' => $questions,
             'saved'     => (object) $saved,
             'ratings'   => array_map(static fn ($r) => ['emoji' => $r[0], 'label' => $r[1]], $ratings),
-            'comment'   => ['min' => 10, 'max' => 500],
+            'comment'   => ['min' => $commentMin, 'max' => $commentMax],
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="<?= BASE_URL ?>assets/js/common/modal.js"></script>

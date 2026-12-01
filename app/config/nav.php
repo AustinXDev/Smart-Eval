@@ -73,6 +73,11 @@ $navigation = [
             'icon' => 'fa-solid fa-users-gear',
             'url' => 'account-management',
         ],
+        [
+            'label' => 'Settings',
+            'icon' => 'fa-solid fa-gear',
+            'url' => 'settings',
+        ],
     ],
 
     'dean' => [
@@ -100,6 +105,11 @@ $navigation = [
                 ['label' => 'College Monitoring', 'url' => 'evaluation-monitoring?dept=college', 'icon' => 'fa-solid fa-graduation-cap'],
                 ['label' => 'SHS Monitoring',     'url' => 'evaluation-monitoring?dept=shs',    'icon' => 'fa-solid fa-building-columns'],
             ],
+        ],
+        [
+            'label' => 'Settings',
+            'icon' => 'fa-solid fa-gear',
+            'url' => 'settings',
         ],
     ],
 

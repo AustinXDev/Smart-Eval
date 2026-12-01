@@ -38,8 +38,8 @@ function renderTrendChart(data) {
   chartInstances.trend = createTrendLineChart(ctx, labels, scores);
 
   const trend = data.mean_score_trend;
-  const latestTrend = trend.at(-1);
-  const previousTrend = trend.at(-2);
+  const latestTrend = trend[trend.length - 1];
+  const previousTrend = trend[trend.length - 2];
   const latestMean = latestTrend.final_average ?? 0;
   const previousMean = previousTrend?.final_average ?? 0;
 

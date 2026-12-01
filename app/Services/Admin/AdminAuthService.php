@@ -7,16 +7,13 @@ use App\Repositories\AdminRepo\AdminTwoFactorRepository;
 use App\providers\EmailProvider;
 use App\Services\Admin\AdminTwoFactorEmail;
 use App\Services\TrustedDeviceServices\TrustedDeviceService;
+use App\Services\Settings\Settings;
 use Exception;
 
 class AdminAuthService
 {
-    private const MAX_ATTEMPTS = 3;
-    private const LOCK_MINUTES = 1;
 
-    private const OTP_EXPIRATION_MINUTES = 5;
 
-    private const MAX_OTP_ATTEMPTS = 5;
     private const OTP_ATTEMPT_WINDOW_MINUTES = 5;
 
     public function __construct(
@@ -45,10 +42,10 @@ class AdminAuthService
         $attemptCount = $this->admins->countRecentFailedAttempts(
             $username,
             $ip,
-            self::LOCK_MINUTES
+            Settings::int('security.admin_login_lock_minutes')
         );
 
-        if ($attemptCount >= self::MAX_ATTEMPTS) {
+        if ($attemptCount >= Settings::int('security.admin_login_max_attempts')) {
             throw new \Exception(
                 'Too many failed login attempts. Please try again later.'
             );
@@ -71,7 +68,7 @@ class AdminAuthService
             );
 
             $remaining = max(
-                self::MAX_ATTEMPTS - ($attemptCount + 1),
+                Settings::int('security.admin_login_max_attempts') - ($attemptCount + 1),
                 0
             );
 
@@ -95,7 +92,7 @@ class AdminAuthService
             );
 
             $remaining = max(
-                self::MAX_ATTEMPTS - ($attemptCount + 1),
+                Settings::int('security.admin_login_max_attempts') - ($attemptCount + 1),
                 0
             );
 
@@ -158,7 +155,7 @@ class AdminAuthService
             new \DateTimeZone('Asia/Manila')
         ))
         ->modify(
-            '+' . self::OTP_EXPIRATION_MINUTES. 'minutes'
+            '+' . Settings::int('security.admin_otp_minutes') . ' minutes'
         )
         ->format('Y-m-d H:i:s');
 
@@ -193,7 +190,7 @@ class AdminAuthService
             AdminTwoFactorEmail::build(
                 $admin->username,
                 $code,
-                self::OTP_EXPIRATION_MINUTES
+                Settings::int('security.admin_otp_minutes')
             )
         );
 
@@ -212,7 +209,7 @@ class AdminAuthService
 
         $_SESSION['admin_2fa_expires_at'] =
             time() + (
-                self::OTP_EXPIRATION_MINUTES * 60
+                Settings::int('security.admin_otp_minutes') * 60
             );
 
         return [
@@ -295,7 +292,7 @@ class AdminAuthService
         );
 
 
-        if ($failures >= self::MAX_OTP_ATTEMPTS) {
+        if ($failures >= Settings::int('security.admin_otp_max_attempts')) {
 
             unset(
                 $_SESSION['admin_2fa_pending'],
@@ -340,7 +337,7 @@ class AdminAuthService
         );
 
         $remainingAttempts = max(
-            self::MAX_OTP_ATTEMPTS - ($failures + 1),
+            Settings::int('security.admin_otp_max_attempts') - ($failures + 1),
             0
         );
 

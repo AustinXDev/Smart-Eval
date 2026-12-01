@@ -16,7 +16,11 @@ try {
     }
     // Monitoring must not extend the existing server-side inactivity limit.
     $_SESSION['last_activity'] = $lastActivity;
-    $expiresAt = min((int) $lastActivity + 1800, (int) $_SESSION['authenticated_at'] + 28800);
+    // Idle limit: at least 30 minutes, or longer when Settings > Security allows a
+    // longer auto-logout (the page's own timer handles shorter ones). 8 hours max.
+    $idleKey = ($_GET['role'] ?? '') === 'admin' ? 'security.admin_idle_minutes' : 'security.student_idle_minutes';
+    $idleSeconds = max(1800, \App\Services\Settings\Settings::int($idleKey) * 60 + 30);
+    $expiresAt = min((int) $lastActivity + $idleSeconds, (int) $_SESSION['authenticated_at'] + 28800);
     echo json_encode(['status' => 'success', 'expiresIn' => max(0, $expiresAt - time())]);
 } catch (Throwable $error) {
     ApiSecurity::fail(500, 'Unable to verify your session.');

@@ -17,6 +17,7 @@ const MODULE_LABELS = {
   teachers: "Teachers",
   programs: "Programs",
   accounts: "Accounts",
+  settings: "Settings",
   questionnaires: "Questionnaires",
   periods: "Evaluation Periods",
   monitoring: "Monitoring",

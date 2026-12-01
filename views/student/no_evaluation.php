@@ -6,10 +6,7 @@
 
   <title>No Evaluation Available</title>
 
-  <?php include_once __DIR__ . '../../../public/assets/includes/head.php' ?>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <?php include_once __DIR__ . '/../../public/assets/includes/head.php'; ?>
 
   <!-- Font Awesome -->
   <link

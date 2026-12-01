@@ -31,3 +31,13 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 require_once __DIR__ . '/config/database.php';
+
+// Any authenticated page or API request counts as activity for the server-side
+// idle limit (api/session_status.php). The status check itself must not.
+if (
+    PHP_SAPI !== 'cli'
+    && isset($_SESSION['authenticated_at'])
+    && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'session_status.php'
+) {
+    $_SESSION['last_activity'] = time();
+}

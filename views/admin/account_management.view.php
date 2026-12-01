@@ -117,7 +117,7 @@ $pinBoxes = static function (string $name, string $label) use ($e): string {
             <!-- Enter PIN -->
             <form id="pinVerifyForm" class="<?= $pinState['has_pin'] ? '' : 'hidden' ?>" novalidate>
               <h1 id="pin-title" class="mt-4 text-center text-xl font-bold tracking-tight text-slate-900">Enter your PIN</h1>
-              <p class="mt-2 text-center text-sm leading-relaxed text-slate-500">Account Management needs your 6-digit PIN. It stays unlocked for 15 minutes while you use it.</p>
+              <p class="mt-2 text-center text-sm leading-relaxed text-slate-500">Account Management needs your 6-digit PIN. It stays unlocked for <?= \App\Services\Settings\Settings::int('security.pin_unlock_minutes') ?> minutes while you use it.</p>
               <div class="mt-6"><?= $pinBoxes('pin', 'PIN') ?></div>
               <p class="pin-error mt-3 hidden text-center text-sm font-medium text-rose-600" role="alert"></p>
               <button type="submit" class="se-btn se-btn--primary mt-6 w-full justify-center">

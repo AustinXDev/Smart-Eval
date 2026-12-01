@@ -82,6 +82,11 @@ try {
         $ip
     );
 
+    // The "Trust this browser for N days" checkbox shows the configured duration.
+    if (is_array($response) && ($response['status'] ?? '') === '2fa_required') {
+        $response['trust_days'] = \App\Services\Settings\Settings::int('security.admin_trust_days');
+    }
+
     http_response_code(200);
 
     echo json_encode($response);

@@ -1646,3 +1646,16 @@ html:not([data-theme="dark"]) main.lg\:ml-70 fieldset.border.rounded-2xl:not(:ho
 html:not([data-theme="dark"]) main.lg\:ml-70 fieldset.border.rounded-3xl:not(:hover) {
   border-color: #e2e8f0;
 }
+
+/* ------------------------------------------------------------------
+   iOS: Safari (and every iOS browser) zooms the page when a field with
+   text smaller than 16px is focused, leaving it zoomed and scrolling
+   sideways. 16px on iOS only; other devices keep the compact sizes.
+------------------------------------------------------------------ */
+@supports (-webkit-touch-callout: none) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

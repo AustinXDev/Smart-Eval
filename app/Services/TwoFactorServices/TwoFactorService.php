@@ -5,11 +5,10 @@ namespace App\Services\TwoFactorServices;
 use App\Repositories\StudentRepo\StudentRepository;
 use App\Repositories\StudentRepo\TwoFactorRepository;
 use App\providers\EmailProvider;
+use App\Services\Settings\Settings;
 
 class TwoFactorService
 {
-    private const CODE_EXPIRATION_MINUTES = 5;
-    private const  MAX_ATTEMPTS = 5;
     private const ATTEMPT_WINDOW_MINUTES = 5;
 
     public function __construct(
@@ -73,7 +72,7 @@ class TwoFactorService
             $timezone
         ))
           ->modify(
-              '+' .  self::CODE_EXPIRATION_MINUTES . ' minutes'
+              '+' .  Settings::int('security.student_otp_minutes') . ' minutes'
           )
           ->format(
               'Y-m-d H:i:s'
@@ -99,7 +98,7 @@ class TwoFactorService
                 $student->fullName,
                 $code,
                 $purpose,
-                self::CODE_EXPIRATION_MINUTES
+                Settings::int('security.student_otp_minutes')
             )
         );
 
@@ -154,7 +153,7 @@ class TwoFactorService
             self::ATTEMPT_WINDOW_MINUTES
         );
 
-        if ($failures >= self::MAX_ATTEMPTS) {
+        if ($failures >= Settings::int('security.student_otp_max_attempts')) {
 
             throw new TwoFactorException(
                 "Too many verification attempts. Please request a new code later."

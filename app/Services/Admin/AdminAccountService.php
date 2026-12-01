@@ -167,6 +167,17 @@ final class AdminAccountService
     /**
      * @return array{username:string, full_name:string, email:string, role:string, status:string}
      */
+    /** Password rule for administrator accounts (also used by Settings > My Account). */
+    public static function passwordError(string $password): ?string
+    {
+        if (strlen($password) < 8 || strlen($password) > 72
+            || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
+            return 'Use 8–72 characters with at least one letter and one number.';
+        }
+
+        return null;
+    }
+
     private function validate(array $input, int $exceptId, bool $isCreate): array
     {
         $fullName = trim(preg_replace('/\s+/', ' ', (string) ($input['full_name'] ?? '')) ?? '');
@@ -205,9 +216,8 @@ final class AdminAccountService
             $password = (string) ($input['password'] ?? '');
             $confirm  = (string) ($input['confirm_password'] ?? '');
 
-            if (strlen($password) < 8 || strlen($password) > 72
-                || !preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
-                $errors['password'] = 'Use 8–72 characters with at least one letter and one number.';
+            if (($problem = self::passwordError($password)) !== null) {
+                $errors['password'] = $problem;
             } elseif (!hash_equals($password, $confirm)) {
                 $errors['confirm_password'] = 'The passwords do not match.';
             }
