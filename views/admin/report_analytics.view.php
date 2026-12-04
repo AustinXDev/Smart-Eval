@@ -37,10 +37,18 @@ $currentUrl = parse_url(
 
 $pageTitle = "Reports & Analytics";
 
+// Banner label from ?dept= (college|shs); escaped for HTML.
+$reportDept = strtolower(trim((string) ($_GET['dept'] ?? $department)));
+$reportDeptLabel = htmlspecialchars(
+    $reportDept === 'shs' ? 'SHS' : ($reportDept === 'college' ? 'College' : 'Department'),
+    ENT_QUOTES,
+    'UTF-8'
+);
+
 ?>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -65,7 +73,7 @@ $pageTitle = "Reports & Analytics";
   <script src="https://cdnjs.cloudflare.com/ajax/libs/datatables/1.10.21/js/jquery.dataTables.min.js"></script>
 
 </head>
-<body class="bg-slate-50 pb-xl">
+<body class="se-canvas bg-slate-50 pb-xl">
 
 
   
@@ -81,62 +89,70 @@ $pageTitle = "Reports & Analytics";
     <main class="min-h-screen w-full min-w-0 pt-20 pb-8 px-2 lg:px-10 lg:ml-70">
         <div class="mx-auto max-w-[1500px]">
     
-            <!-- ===== PAGE HEADER ===== -->
-            <header class="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#6010FF]/[0.07] via-white to-white shadow-sm">
-              <div class="flex flex-col gap-6 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            
-                <div class="min-w-0 flex-1">
-                  <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                    <span class="font-medium">Reports &amp; Analytics</span>
-                    <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-                    <span class="rounded-md bg-[#6010FF]/10 px-2 py-0.5 font-semibold text-[#6010FF]">
-                      <?php
-                        echo htmlspecialchars(
-                            isset($_GET['dept']) ? ucfirst($_GET['dept']) : 'Department',
-                            ENT_QUOTES,
-                            'UTF-8'
-                        );
-?>
-                    </span>
-                  </nav>
-            
-                  <div class="space-y-1.5">
-                    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Department Performance</h1>
-                    <p class="max-w-2xl text-sm leading-relaxed text-slate-500">
-                      Monitor evaluation participation, performance trends, category scores, and teacher evaluation results.
-                    </p>
-                  </div>
-            
-                  <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <!-- Period state: same strip as Evaluation Monitoring (filled by modules/render/header.js) -->
-                    <span class="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-                      <i class="far fa-calendar text-[#6010FF]" aria-hidden="true"></i>
-                      <span id="period-label">Active Period</span>
-                    </span>
-                    <span class="hidden h-4 w-px bg-slate-200 sm:block" aria-hidden="true"></span>
-                    <span id="evaluationPeriod" class="text-xs font-semibold text-slate-800"><span class="inline-block h-3 w-20 animate-pulse rounded bg-slate-100 align-middle"></span></span>
-                    <span class="text-xs text-slate-300" aria-hidden="true">/</span>
-                    <span id="semester" class="text-xs font-semibold text-slate-800"><span class="inline-block h-3 w-16 animate-pulse rounded bg-slate-100 align-middle"></span></span>
-                    <span id="status" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500">
-                      <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+            <!-- ===== PAGE BANNER =====
+                 Same design as the dashboard banner (#hero + hero-* classes share
+                 its dark-mode rules in dark.css). The ids period-label,
+                 evaluationPeriod, semester and status are filled by
+                 modules/render/header.js (live / archived / inactive). -->
+            <header id="hero" aria-labelledby="hero-title"
+                    class="relative isolate mb-6 mt-4 overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+              <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+                   class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+              <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+              <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
+
+              <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+
+                <!-- Left: title, description, actions -->
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <!-- Period state badge (Live / Archived / Inactive) -->
+                    <span id="status" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                      <span class="h-1.5 w-1.5 rounded-full bg-white/60"></span>
                       Loading
                     </span>
+                    <span class="text-xs font-medium text-white/70"><?= $reportDeptLabel ?> department</span>
+                  </div>
+
+                  <p class="mt-4 text-sm font-medium text-white/80">Reports &amp; Analytics</p>
+                  <h1 id="hero-title" class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
+                    <?= $reportDeptLabel ?> Performance
+                  </h1>
+                  <p class="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+                    Participation, performance trends, category scores and teacher results for the selected evaluation period.
+                  </p>
+
+                  <div class="mt-5 flex flex-wrap items-center gap-2">
+                    <button type="button" id="exportPdfBtn"
+                      class="hero-btn inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f] motion-safe:active:scale-[0.98]">
+                      <i class="fas fa-file-pdf text-xs" aria-hidden="true"></i>
+                      Export to PDF
+                    </button>
+                    <button type="button" id="viewHistoryBtn"
+                      class="hero-btn-ghost inline-flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-safe:active:scale-[0.98]">
+                      <i class="fas fa-history text-xs" aria-hidden="true"></i>
+                      View History
+                    </button>
                   </div>
                 </div>
-            
-                <div class="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row xl:self-center">
-                  <button type="button" id="viewHistoryBtn"
-                    class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-sm transition duration-200 hover:border-[#6010FF]/30 hover:bg-[#6010FF]/5 hover:text-[#6010FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6010FF] focus-visible:ring-offset-2 active:scale-[0.98] sm:w-auto">
-                    <i class="fas fa-history text-xs" aria-hidden="true"></i>
-                    View History
-                  </button>
-                  <button type="button" id="exportPdfBtn"
-                    class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#7230FF] to-[#6010FF] px-4 text-sm font-semibold text-white shadow-md shadow-[#6010FF]/25 transition duration-200 hover:shadow-lg hover:shadow-[#6010FF]/30 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6010FF] focus-visible:ring-offset-2 active:scale-[0.98] sm:w-auto">
-                    <i class="fas fa-file-pdf text-xs" aria-hidden="true"></i>
-                    Export to PDF
-                  </button>
+
+                <!-- Right: the period being reported -->
+                <div class="w-full lg:w-80">
+                  <p id="period-label" class="text-xs font-semibold uppercase tracking-wider text-white/75">Active Period</p>
+                  <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                    <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Academic year</p>
+                    <p id="evaluationPeriod" class="mt-1 truncate text-3xl font-extrabold leading-tight tracking-tight xl:text-4xl">
+                      <span class="inline-block h-8 w-40 max-w-full animate-pulse rounded-lg bg-white/15 align-middle"></span>
+                    </p>
+                    <div class="hero-tile mt-4 flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5">
+                      <span class="text-[10px] font-medium uppercase tracking-wide text-white/70">Semester</span>
+                      <span id="semester" class="truncate text-sm font-bold">
+                        <span class="inline-block h-3 w-16 animate-pulse rounded bg-white/15 align-middle"></span>
+                      </span>
+                    </div>
+                    <p class="mt-3 text-xs text-white/75">Use View History to open a past period.</p>
+                  </div>
                 </div>
-            
               </div>
             </header>
             

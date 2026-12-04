@@ -136,6 +136,29 @@ function renderCounts(counts) {
   document.getElementById("total-accounts-share").textContent = `${Number(counts.super_admins) || 0} super admin${counts.super_admins === 1 ? "" : "s"}`;
   document.getElementById("total-active-share").textContent = share(Number(counts.active) || 0);
   document.getElementById("total-inactive-share").textContent = share(Number(counts.inactive) || 0);
+
+  renderBanner(counts);
+}
+
+// Banner panel: share of accounts that can sign in.
+function renderBanner(counts) {
+  const total = Number(counts.total) || 0;
+  const active = Number(counts.active) || 0;
+  const rate = total ? Math.round((active / total) * 100) : 0;
+  const set = (id, text) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = text;
+  };
+
+  set("hero-rate", total ? `${rate}%` : "—");
+  set("hero-active", active.toLocaleString());
+  set("hero-total", total.toLocaleString());
+  set("hero-super", (Number(counts.super_admins) || 0).toLocaleString());
+  set("hero-inactive", (Number(counts.inactive) || 0).toLocaleString());
+
+  const bar = document.getElementById("hero-bar");
+  if (bar) bar.style.width = `${rate}%`;
+  document.getElementById("hero-track")?.setAttribute("aria-valuenow", String(rate));
 }
 
 async function load() {

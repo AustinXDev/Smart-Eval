@@ -115,7 +115,9 @@ export async function notifyAll(department) {
 export async function fetchHistory(department) {
   try {
     return await get(
-      `/api/admin/analytics/evaluation-history.php?dept=${encodeURIComponent(dept)}`,
+      // The API reads ?department= (not ?dept=). Without it the API
+      // returns every department's periods.
+      `/api/admin/analytics/evaluation-history.php?department=${encodeURIComponent(department ?? "")}`,
     );
   } catch (error) {
     console.error("Error fetching history:", error);

@@ -37,7 +37,7 @@ final class ReportService
         );
 
         if ($data === null) {
-            throw new RuntimeException(
+            throw new NoReportDataException(
                 'No evaluation data is available for this report.'
             );
         }
@@ -176,23 +176,10 @@ final class ReportService
             date('F j, Y \a\t h:i A')
         );
 
-        # Lock Editing and Copying permission
-
-        if (method_exists($canvas, 'get_cpdf')) {
-
-            $canvas->get_cpdf()->setEncryption(
-                '',
-                $_ENV['PDF_PASS'],
-                ['print']
-            );
-
-        } else {
-
-            throw new RuntimeException(
-                'Encryption failed because the active Dompdf canvas engine does not support CPDF.'
-            );
-
-        }
+        // Not encrypted: Gmail's preview and many phone PDF apps treat any
+        // encrypted PDF as password-protected, even with no open password,
+        // so teachers were asked for a password. (The faculty summary above
+        // is still locked with PDF_PASS.)
 
         return $dompdf->output();
 

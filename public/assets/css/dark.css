@@ -619,7 +619,6 @@ html[data-theme="dark"] .se-datatable table.dataTable .ms-name {
 
 /* Scroll-edge fade was white; use the card colour. */
 html[data-theme="dark"] .se-datatable > .dt-scroll {
-  scrollbar-color: #404040 transparent;
   background:
     linear-gradient(to right, var(--dk-surface) 30%, rgba(20, 20, 20, 0)) left
       center / 40px 100% no-repeat local,
@@ -629,11 +628,6 @@ html[data-theme="dark"] .se-datatable > .dt-scroll {
       left center / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.6), transparent)
       right center / 12px 100% no-repeat scroll;
-}
-
-html[data-theme="dark"] .se-datatable > .dt-scroll::-webkit-scrollbar-thumb {
-  background: #404040;
-  background-clip: content-box;
 }
 
 html[data-theme="dark"] .se-datatable > .dt-footer {
@@ -1522,4 +1516,71 @@ html.theme-ready .bg-white\/95 {
   html.theme-ready .bg-white\/95 {
     transition: none;
   }
+}
+
+/* ---------- Dashboard evaluation banner (#hero) ----------
+   Light mode is violet over the school photo. Dark mode keeps the photo and
+   a faint violet glow but moves the card onto the neutral dark surface, and
+   uses white as the emphasis colour like the rest of dark mode. The #hero
+   scope also stops the generic .bg-white / hover remaps above from turning
+   the banner's buttons dark. */
+html[data-theme="dark"] #hero {
+  background-color: var(--dk-surface);
+  box-shadow: inset 0 0 0 1px var(--dk-border);
+}
+
+html[data-theme="dark"] #hero .hero-photo {
+  opacity: 0.16;
+  filter: grayscale(0.7);
+}
+
+html[data-theme="dark"] #hero .hero-tint {
+  background-image: linear-gradient(
+    to right,
+    var(--dk-surface) 0%,
+    rgb(20 20 20 / 0.9) 45%,
+    rgb(46 33 112 / 0.5) 100%
+  );
+}
+
+html[data-theme="dark"] #hero .hero-glow {
+  background-color: rgb(139 92 246 / 0.12);
+}
+
+html[data-theme="dark"] #hero .hero-chip {
+  background-color: rgb(255 255 255 / 0.06);
+  --tw-ring-color: rgb(255 255 255 / 0.12);
+}
+
+html[data-theme="dark"] #hero .hero-track {
+  background-color: rgb(255 255 255 / 0.1);
+}
+
+html[data-theme="dark"] #hero .hero-glass {
+  background-color: rgb(255 255 255 / 0.04);
+  --tw-ring-color: rgb(255 255 255 / 0.08);
+}
+
+html[data-theme="dark"] #hero .hero-tile {
+  background-color: rgb(255 255 255 / 0.06);
+}
+
+html[data-theme="dark"] #hero .hero-btn {
+  background-color: var(--dk-text);
+  color: var(--dk-bg);
+  --tw-ring-offset-color: var(--dk-surface);
+}
+
+html[data-theme="dark"] #hero .hero-btn:hover {
+  background-color: #e5e5e5;
+}
+
+html[data-theme="dark"] #hero .hero-btn-ghost {
+  background-color: rgb(255 255 255 / 0.06);
+  color: var(--dk-text);
+  --tw-ring-color: var(--dk-border-strong);
+}
+
+html[data-theme="dark"] #hero .hero-btn-ghost:hover {
+  background-color: rgb(255 255 255 / 0.12);
 }

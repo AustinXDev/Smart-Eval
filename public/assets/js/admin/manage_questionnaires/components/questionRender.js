@@ -35,7 +35,8 @@ export async function loadQuestionSetList() {
   } catch (err) {
     console.error("Failed to load question sets", err);
 
-    ["kpi-sets", "kpi-in-use", "kpi-questions"].forEach((id) => setText(id, "—"));
+    ["kpi-sets", "kpi-in-use", "kpi-questions", "hero-sets", "hero-in-use", "hero-questions"].forEach((id) => setText(id, "—"));
+    setText("hero-chip-text", "Status unavailable");
     setText("table-count", "0");
 
     container.innerHTML = stateBlock({
@@ -72,6 +73,25 @@ function renderSetKpis(stats, sets = []) {
   setText("kpi-in-use-share", total > 0 ? `${((inUse / total) * 100).toFixed(1)}%` : "");
   countUp("kpi-questions", questions);
   setText("kpi-questions-share", total > 0 ? `${(questions / total).toFixed(1)} per set` : "");
+  renderBanner(total, inUse, questions);
+}
+
+// Page banner: question bank summary and whether an active evaluation uses a set.
+function renderBanner(total, inUse, questions) {
+  setText("hero-sets", String(total));
+  setText("hero-in-use", String(inUse));
+  setText("hero-questions", String(questions));
+  setText("hero-avg", total > 0 ? `About ${Math.round(questions / total)} questions per set` : "No sets yet. Add one to get started.");
+
+  setText(
+    "hero-chip-text",
+    inUse > 0
+      ? `${inUse} set${inUse === 1 ? "" : "s"} in use by an active evaluation`
+      : "No set in use right now",
+  );
+  const dot = document.getElementById("hero-chip-dot");
+  if (dot) dot.className = `relative inline-flex h-2 w-2 rounded-full ${inUse > 0 ? "bg-emerald-400" : "bg-white/60"}`;
+  document.getElementById("hero-chip-ping")?.classList.toggle("hidden", inUse === 0);
 }
 
 function filterSets(sets, query) {

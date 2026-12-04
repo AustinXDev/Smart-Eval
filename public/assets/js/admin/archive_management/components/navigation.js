@@ -36,6 +36,14 @@ export function initNavigation() {
       }
     });
   });
+  // Banner shortcut buttons (e.g. "Backup Recovery") open a tab.
+  document.querySelectorAll("[data-open-tab]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.openTab;
+      activateTab(id, true);
+      byId("tab-" + id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
   function bindFilters(prefix, names, table) {
     let timer;
     names.forEach((name) => {

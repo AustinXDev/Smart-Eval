@@ -58,7 +58,7 @@ $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slat
 $control = 'h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 shadow-sm outline-none transition hover:border-slate-300 focus:border-[#6010FF] focus:ring-2 focus:ring-[#6010FF]/15';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -70,7 +70,7 @@ $control = 'h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <?php require __DIR__ . '/../partials/theme_head.php'; ?>
 </head>
-<body class="bg-slate-50 pb-xl">
+<body class="se-canvas bg-slate-50 pb-xl">
   <div class="pb-lg relative mx-auto flex min-h-dvh max-w-screen-2xl">
 
     <?php require __DIR__ . '/../partials/header.php'; ?>
@@ -79,30 +79,75 @@ $control = 'h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm
     <main class="min-h-screen w-full min-w-0 px-2 pb-8 pt-20 lg:ml-70 lg:px-10">
       <div class="mx-auto max-w-[1500px] space-y-6">
 
-        <!-- ===== PAGE HEADER ===== -->
-        <header class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#6010FF]/[0.07] via-white to-white shadow-sm">
-          <div class="flex flex-col gap-6 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            <div class="min-w-0 flex-1">
-              <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span class="font-medium">Manage Evaluation</span>
-                <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-                <span class="rounded-md bg-[#6010FF]/10 px-2 py-0.5 font-semibold text-[#6010FF]">Questionnaires</span>
-              </nav>
+        <!-- ===== PAGE BANNER =====
+             Same design as the dashboard banner (#hero + hero-* classes share
+             its dark-mode rules in dark.css). Left: title and action. Right:
+             question bank summary, filled by renderSetKpis() in
+             manage_questionnaires/components/questionRender.js. -->
+        <header id="hero" aria-labelledby="hero-title"
+                class="relative isolate mt-4 overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+          <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+               class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+          <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+          <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
 
-              <div class="space-y-1.5">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Manage Questionnaires</h1>
-                <p class="max-w-2xl text-sm leading-relaxed text-slate-500">
-                  Create, organize, and manage teacher evaluation questionnaires.
-                </p>
+          <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+
+            <!-- Left: title, description, action -->
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="hero-chip inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20 backdrop-blur-sm" aria-live="polite">
+                  <span class="relative flex h-2 w-2">
+                    <span id="hero-chip-ping" class="absolute hidden h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span>
+                    <span id="hero-chip-dot" class="relative inline-flex h-2 w-2 rounded-full bg-white/60"></span>
+                  </span>
+                  <span id="hero-chip-text">Loading</span>
+                </span>
+                <span class="text-xs font-medium text-white/70">College &amp; Senior High School</span>
+              </div>
+
+              <p class="mt-4 text-sm font-medium text-white/80">Evaluation management</p>
+              <h1 id="hero-title" class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
+                Questionnaires
+              </h1>
+              <p class="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+                Build the question sets students answer, then pick one when you create an evaluation period.
+              </p>
+
+              <div class="mt-5 flex flex-wrap items-center gap-2">
+                <button type="button"
+                  class="addSet hero-btn inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f] motion-safe:active:scale-[0.98]">
+                  <i class="fas fa-plus text-xs" aria-hidden="true"></i>
+                  Add New Set
+                </button>
+                <a href="manage-evaluation-period"
+                  class="hero-btn-ghost inline-flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                  <i class="fas fa-calendar-days text-xs" aria-hidden="true"></i>
+                  Evaluation periods
+                </a>
               </div>
             </div>
 
-            <div class="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center xl:self-center">
-              <button type="button"
-                class="addSet inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#7230FF] to-[#6010FF] px-4 text-sm font-semibold text-white shadow-md shadow-[#6010FF]/25 transition duration-200 hover:shadow-lg hover:shadow-[#6010FF]/30 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6010FF] focus-visible:ring-offset-2 active:scale-[0.98]">
-                <i class="fas fa-plus text-xs" aria-hidden="true"></i>
-                Add New Set
-              </button>
+            <!-- Right: question bank summary -->
+            <div class="w-full lg:w-80">
+              <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Question bank</p>
+              <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                <div class="flex items-end justify-between gap-3">
+                  <span id="hero-sets" class="text-4xl font-extrabold leading-none tabular-nums xl:text-5xl">--</span>
+                  <span class="pb-1 text-right text-xs text-white/75">questionnaire<br>sets</span>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                  <div class="hero-tile rounded-xl bg-white/10 px-3 py-2">
+                    <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">In use</p>
+                    <p id="hero-in-use" class="mt-0.5 text-lg font-bold tabular-nums">--</p>
+                  </div>
+                  <div class="hero-tile rounded-xl bg-white/10 px-3 py-2">
+                    <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Questions</p>
+                    <p id="hero-questions" class="mt-0.5 text-lg font-bold tabular-nums">--</p>
+                  </div>
+                </div>
+                <p id="hero-avg" class="mt-3 text-xs text-white/75">&nbsp;</p>
+              </div>
             </div>
           </div>
         </header>

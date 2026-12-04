@@ -55,7 +55,7 @@ $control = 'h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm
 $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 ' . $w . ' animate-pulse rounded bg-slate-100 align-middle"></span>';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -76,7 +76,7 @@ $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 
   <!-- Modal JS -->
   <script src="<?= BASE_URL ?>assets/js/modal/modal.js" type="module"></script>
 </head>
-<body class="bg-slate-50 pb-xl">
+<body class="se-canvas bg-slate-50 pb-xl">
   <div class="pb-lg relative mx-auto flex min-h-dvh max-w-screen-2xl">
 
     <?php require_once __DIR__ . '/../partials/header.php'; ?>
@@ -85,30 +85,71 @@ $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 
     <main class="min-h-screen w-full min-w-0 px-2 pb-8 pt-20 lg:ml-70 lg:px-10">
       <div class="mx-auto max-w-[1500px] space-y-6">
 
-        <!-- ===== PAGE HEADER ===== -->
-        <header class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#6010FF]/[0.07] via-white to-white shadow-sm">
-          <div class="flex flex-col gap-6 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            <div class="min-w-0 flex-1">
-              <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span class="font-medium">Manage Evaluation</span>
-                <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-                <span class="rounded-md bg-[#6010FF]/10 px-2 py-0.5 font-semibold text-[#6010FF]">Evaluation Periods</span>
-              </nav>
+        <!-- ===== PAGE BANNER =====
+             Same design as the dashboard banner (#hero + hero-* classes share
+             its dark-mode rules in dark.css). Left: title and action. Right:
+             which departments are running an evaluation, filled by
+             renderBanner() in evaluation_periods/table.js. -->
+        <header id="hero" aria-labelledby="hero-title"
+                class="relative isolate mt-4 overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+          <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+               class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+          <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+          <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
 
-              <div class="space-y-1.5">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Evaluation Periods</h1>
-                <p class="max-w-2xl text-sm leading-relaxed text-slate-500">
-                  Schedule, open and close evaluation periods for College and Senior High School.
-                </p>
+          <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+
+            <!-- Left: title, description, action -->
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="hero-chip inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20 backdrop-blur-sm" aria-live="polite">
+                  <span class="relative flex h-2 w-2">
+                    <span id="hero-chip-ping" class="absolute hidden h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span>
+                    <span id="hero-chip-dot" class="relative inline-flex h-2 w-2 rounded-full bg-white/60"></span>
+                  </span>
+                  <span id="hero-chip-text">Loading</span>
+                </span>
+                <span class="text-xs font-medium text-white/70">College &amp; Senior High School</span>
+              </div>
+
+              <p class="mt-4 text-sm font-medium text-white/80">Evaluation management</p>
+              <h1 id="hero-title" class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
+                Evaluation Periods
+              </h1>
+              <p class="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+                Schedule, open and close evaluation periods. Each department runs one period at a time.
+              </p>
+
+              <div class="mt-5 flex flex-wrap items-center gap-2">
+                <button type="button"
+                  class="createPeriodBtn hero-btn inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f] motion-safe:active:scale-[0.98]">
+                  <i class="fas fa-plus text-xs" aria-hidden="true"></i>
+                  Create New Period
+                </button>
               </div>
             </div>
 
-            <div class="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center xl:self-center">
-              <button type="button"
-                class="createPeriodBtn inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#7230FF] to-[#6010FF] px-4 text-sm font-semibold text-white shadow-md shadow-[#6010FF]/25 transition duration-200 hover:shadow-lg hover:shadow-[#6010FF]/30 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6010FF] focus-visible:ring-offset-2 active:scale-[0.98]">
-                <i class="fas fa-plus text-xs" aria-hidden="true"></i>
-                Create New Period
-              </button>
+            <!-- Right: running status per department -->
+            <div class="w-full lg:w-80">
+              <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Running now</p>
+              <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                <div class="flex items-end justify-between gap-3">
+                  <span class="text-4xl font-extrabold leading-none tabular-nums xl:text-5xl"><span id="hero-running">-</span><span class="text-2xl font-bold text-white/60 xl:text-3xl"> / 2</span></span>
+                  <span class="pb-1 text-right text-xs text-white/75">departments<br>evaluating</span>
+                </div>
+                <div class="mt-4 grid gap-2">
+                  <?php foreach ([['college', 'College'], ['shs', 'SHS']] as [$key, $label]): ?>
+                    <div class="hero-tile flex items-center justify-between gap-3 rounded-xl bg-white/10 px-3 py-2.5">
+                      <span class="flex min-w-0 items-center gap-2">
+                        <span id="hero-<?= $key ?>-dot" class="h-2 w-2 shrink-0 rounded-full bg-white/50"></span>
+                        <span class="text-sm font-semibold"><?= $label ?></span>
+                        <span id="hero-<?= $key ?>-state" class="truncate text-xs text-white/70">Loading</span>
+                      </span>
+                      <span id="hero-<?= $key ?>-rate" class="text-sm font-bold tabular-nums">--</span>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+              </div>
             </div>
           </div>
         </header>

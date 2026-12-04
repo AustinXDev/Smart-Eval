@@ -60,6 +60,22 @@ export function renderSummary(summary = {}) {
   });
 
   renderDonut(values, eligible, summary);
+  renderBanner(values, eligible);
+}
+
+// Banner panel: share of eligible students who completed every evaluation.
+function renderBanner(values, eligible) {
+  const rate = eligible ? Math.round(pct(values.completed, eligible) * 10) / 10 : 0;
+
+  setText("hero-done-rate", eligible ? formatPct(rate) : "—");
+  setText("hero-done", numberFormat.format(values.completed));
+  setText("hero-eligible", numberFormat.format(eligible));
+  setText("hero-incomplete", numberFormat.format(values.incomplete));
+  setText("hero-unresponsive", numberFormat.format(values.unresponsive));
+
+  const bar = document.getElementById("hero-done-bar");
+  if (bar) bar.style.width = `${Math.min(rate, 100)}%`;
+  document.getElementById("hero-done-track")?.setAttribute("aria-valuenow", String(Math.round(rate)));
 }
 
 function renderDonut(values, eligible, summary) {

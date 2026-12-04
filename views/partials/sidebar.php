@@ -23,14 +23,14 @@ $sidebarRole = ucwords(
     <!-- BRAND HEADER -->
     <header
         class="flex h-16 shrink-0 items-center
-               border-b border-slate-100 px-5"
+               border-b border-slate-100 px-5 mt-2"
     >
         <div class="flex min-w-0 items-center gap-3">
 
             <div
                 class="flex h-10 w-10 shrink-0
                        items-center justify-center
-                       rounded-xl border border-slate-200 bg-white"
+                       rounded-xl"
             >
                 <img
                     src="<?= BASE_URL ?>assets/images/aite-logo.png"
@@ -56,7 +56,7 @@ $sidebarRole = ucwords(
     <!-- NAVIGATION -->
     <nav
         aria-label="Main navigation"
-        class="min-h-0 flex-1 overflow-y-auto
+        class="se-scroll min-h-0 flex-1 overflow-y-auto
                px-3 py-5"
     >
 <div class="space-y-0.5">

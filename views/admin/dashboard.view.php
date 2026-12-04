@@ -44,6 +44,13 @@ $pageTitle = "Dashboard";
 
 $e = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
 
+// Header greeting: time of day (server time, Asia/Manila) and the admin's first name.
+$hour = (int) date('G');
+$greeting = $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening');
+$greetingName = trim((string) ($admin->fullName ?? '')) !== ''
+    ? strtok(trim($admin->fullName), ' ')
+    : ((string) ($admin->username ?? '') ?: 'Administrator');
+
 // Quick actions. Management pages are super-admin only (ApiSecurity admin_manage);
 // deans get the read-only pages their navigation already allows.
 $isSuperAdmin = $role === 'super_admin';
@@ -68,20 +75,48 @@ $accent = [
     'slate' => 'bg-slate-100 text-slate-600 ring-slate-200 group-hover:bg-slate-700 group-hover:text-white',
 ];
 
-// [label, value id, description, icon, card gradient, top bar, icon chip]
+// One entry per KPI card; every card uses the same markup.
+// detail_id: give the description an id when dashboard.js rewrites it.
 $kpis = [
-    ['Total Students', 'kpi-students', 'Active registered students', 'fa-user-graduate',
-        'from-[#6010FF]/[0.06] hover:border-[#6010FF]/30', 'from-[#6010FF] to-[#6010FF]/10', 'bg-[#6010FF]/10 text-[#6010FF] ring-[#6010FF]/15'],
-    ['Total Teachers', 'kpi-teachers', 'Active registered teachers', 'fa-chalkboard-user',
-        'from-blue-50/80 hover:border-blue-200', 'from-blue-500 to-blue-500/10', 'bg-blue-50 text-blue-600 ring-blue-100'],
-    ['Submitted Evaluations', 'kpi-submitted', 'Teacher evaluations submitted this period', 'fa-clipboard-check',
-        'from-emerald-50/80 hover:border-emerald-200', 'from-emerald-500 to-emerald-500/10', 'bg-emerald-50 text-emerald-600 ring-emerald-100'],
+    [
+        'label' => 'Total Students',
+        'id' => 'kpi-students',
+        'description' => 'Active registered students',
+        'icon' => 'fa-user-graduate',
+        'hover' => 'hover:border-[#6010FF]/30',
+        'chip' => 'bg-[#6010FF]/10 text-[#6010FF] ring-[#6010FF]/15',
+    ],
+    [
+        'label' => 'Total Teachers',
+        'id' => 'kpi-teachers',
+        'description' => 'Active registered teachers',
+        'icon' => 'fa-chalkboard-user',
+        'hover' => 'hover:border-blue-200',
+        'chip' => 'bg-blue-50 text-blue-600 ring-blue-100',
+    ],
+    [
+        'label' => 'Submitted Evaluations',
+        'id' => 'kpi-submitted',
+        'description' => 'Teacher evaluations submitted this period',
+        'icon' => 'fa-clipboard-check',
+        'hover' => 'hover:border-emerald-200',
+        'chip' => 'bg-emerald-50 text-emerald-600 ring-emerald-100',
+    ],
+    [
+        'label' => 'Active Evaluation',
+        'id' => 'kpi-active',
+        'description' => "\u{00A0}",
+        'detail_id' => 'kpi-active-detail',
+        'icon' => 'fa-hourglass-half',
+        'hover' => 'hover:border-amber-200',
+        'chip' => 'bg-amber-50 text-amber-600 ring-amber-100',
+    ],
 ];
 $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slate-100 align-middle"></span>';
 $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 ' . $w . ' animate-pulse rounded bg-slate-100 align-middle"></span>';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 
 <head>
   <meta charset="UTF-8">
@@ -94,9 +129,10 @@ $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <?php require __DIR__ . '/../partials/theme_head.php'; ?>
+
 </head>
 
-<body class="bg-slate-50 pb-xl">
+<body class="se-canvas bg-slate-50 pb-xl">
   <div class="pb-lg relative mx-auto flex min-h-dvh max-w-screen-2xl">
 
     <?php require __DIR__ . '/../partials/header.php'; ?>
@@ -105,68 +141,117 @@ $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 
     <main class="min-h-screen w-full min-w-0 px-2 pb-8 pt-20 lg:ml-70 lg:px-10">
       <div class="mx-auto max-w-[1500px] space-y-6">
 
-        <!-- ===== HEADER (one card: title row + active period row) ===== -->
-        <header class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-
-          <!-- Title row -->
-          <div class="flex flex-col gap-4 px-5 py-5 sm:px-7 sm:py-6 lg:flex-row lg:items-end lg:justify-between">
-            <div class="min-w-0">
-              <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-stone-500">
-                <span>Overview</span>
-                <i class="fas fa-chevron-right text-[8px] text-stone-400" aria-hidden="true"></i>
-                <span class="font-medium text-[#16213E]"><?= $e($departmentLabel) ?></span>
-              </nav>
-
-              <h1 class="mt-2 text-2xl font-semibold tracking-tight text-[#16213E]">Dashboard</h1>
-              <p class="mt-1 max-w-2xl text-sm text-stone-500">
-                Participation, results and activity for the <?= $e($departmentLabel) ?> department.
-              </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <!-- Live status -->
-              <div class="inline-flex h-9 items-center gap-2 rounded-xl border border-stone-200 bg-white px-3 text-xs text-stone-500"
-                   title="This dashboard refreshes automatically" aria-live="polite">
-                <span class="relative flex h-2 w-2">
-                  <span id="live-ping" class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 motion-safe:animate-ping"></span>
-                  <span id="live-dot" class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-                </span>
-                <span id="live-label" class="font-medium text-[#16213E]">Live</span>
-                <span class="text-stone-300" aria-hidden="true">·</span>
-                <span>Updated <span id="last-updated" class="font-medium tabular-nums text-stone-600">—</span></span>
-              </div>
-
-              <?php if ($isSuperAdmin): ?>
-                <a href="manage-evaluation-period"
-                   class="inline-flex h-9 items-center gap-2 rounded-xl bg-[#7C3AED] px-4 text-xs font-semibold text-white transition hover:bg-[#5B21B6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]">
-                  <i class="fas fa-plus text-[10px]" aria-hidden="true"></i>
-                  New evaluation period
-                </a>
-              <?php endif; ?>
-            </div>
+        <!-- ===== HEADER: greeting + live status ===== -->
+        <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mt-4">
+          <div class="min-w-0">
+            <h1 class="text-2xl font-semibold tracking-tight text-[#16213E] sm:text-[1.7rem]">
+              <?= $e($greeting) ?>, <?= $e($greetingName) ?> <span aria-hidden="true">👋</span>
+            </h1>
+            <p class="mt-1 text-sm text-stone-500">
+              Here's your <?= $e($departmentLabel) ?> evaluation overview.
+            </p>
           </div>
 
-          <!-- Active period row (bottom of the header card) -->
-          <div class="flex flex-col gap-3 border-t border-slate-200 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-              <span class="inline-flex items-center gap-2 text-xs font-medium text-stone-500">
-                <i class="far fa-calendar text-stone-400" aria-hidden="true"></i>
-                Active period
-              </span>
-              <span class="hidden h-4 w-px bg-stone-200 sm:block" aria-hidden="true"></span>
-              <span class="inline-flex items-center gap-1.5 font-medium text-[#16213E]">
-                <span id="hdr-year"><?= $lineSkeleton('w-20') ?></span>
-                <span class="text-stone-300" aria-hidden="true">/</span>
-                <span id="hdr-semester"><?= $lineSkeleton('w-16') ?></span>
-              </span>
-              <span id="hdr-dates" class="hidden text-xs tabular-nums text-stone-500"></span>
-            </div>
-
-            <span id="hdr-status" class="inline-flex w-fit items-center gap-1.5 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-600">
-              <span class="h-1.5 w-1.5 rounded-full bg-stone-400"></span>Loading
+          <!-- Live status (colours set by setLive() in dashboard.js) -->
+          <div id="live-card" title="This dashboard refreshes automatically" aria-live="polite"
+               class="flex w-fit items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-2.5 transition-colors">
+            <span id="live-icon" class="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+              <span id="live-ping" class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-40 motion-safe:animate-ping"></span>
+              <i id="live-glyph" class="fas fa-check relative text-xs" aria-hidden="true"></i>
+            </span>
+            <span class="min-w-0 leading-tight">
+              <span id="live-label" class="block text-sm font-semibold text-[#16213E]">Dashboard live</span>
+              <span class="block text-xs text-stone-500">Updated <span id="last-updated" class="tabular-nums">—</span> · Auto-refresh on</span>
             </span>
           </div>
         </header>
+
+        <!-- ===== EVALUATION BANNER =====
+             One card for three states, set by hero.js through data-state:
+               active   : period running, counts down to the end date
+               upcoming : no period running, counts down to the next start date
+               none     : nothing running or scheduled, shows the last period -->
+        <section id="hero" data-state="loading" aria-labelledby="hero-title"
+                 class="relative isolate overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+          <!-- Background: school photo under a violet gradient (text stays readable) -->
+          <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+               class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+          <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+          <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
+
+          <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+
+            <!-- Left: period details -->
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="hero-chip" class="hero-chip inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20 backdrop-blur-sm">
+                  <span class="relative flex h-2 w-2">
+                    <span id="hero-chip-ping" class="absolute hidden h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span>
+                    <span id="hero-chip-dot" class="relative inline-flex h-2 w-2 rounded-full bg-white/60"></span>
+                  </span>
+                  <span id="hero-chip-text">Loading</span>
+                </span>
+                <span class="text-xs font-medium text-white/70"><?= $e($departmentLabel) ?> department</span>
+              </div>
+
+              <p id="hero-label" class="mt-4 text-sm font-medium text-white/80">Evaluation period</p>
+              <h2 id="hero-title" class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
+                <span class="inline-block h-10 w-64 max-w-full animate-pulse rounded-lg bg-white/15 align-middle"></span>
+              </h2>
+              <p id="hero-sub" class="mt-2 text-sm text-white/80 sm:text-base">&nbsp;</p>
+
+              <!-- Elapsed-time bar (active only) -->
+              <div id="hero-progress" class="mt-5 hidden max-w-xl">
+                <div class="flex items-center justify-between gap-3 text-xs text-white/75">
+                  <span id="hero-progress-text"></span>
+                  <span id="hero-progress-pct" class="font-semibold tabular-nums text-white"></span>
+                </div>
+                <div class="hero-track mt-2 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Evaluation period elapsed"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hero-progress-track">
+                  <div id="hero-progress-bar" class="h-full rounded-full bg-gradient-to-r from-emerald-300 to-emerald-400 transition-[width] duration-700 ease-out" style="width:0%"></div>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div id="hero-actions" class="mt-5 flex flex-wrap items-center gap-2">
+                <a id="hero-action-monitor" href="evaluation-monitoring?dept=<?= $e($department) ?>"
+                   class="hero-btn hidden h-9 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f]">
+                  <i class="fas fa-chart-pie text-[11px]" aria-hidden="true"></i>
+                  View participation
+                </a>
+                <?php if ($isSuperAdmin): ?>
+                  <a id="hero-action-schedule" href="manage-evaluation-period"
+                     class="hero-btn hidden h-9 items-center gap-2 rounded-xl bg-white px-4 text-xs font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f]">
+                    <i class="fas fa-calendar-plus text-[11px]" aria-hidden="true"></i>
+                    Schedule evaluation period
+                  </a>
+                  <a id="hero-action-manage" href="manage-evaluation-period"
+                     class="hero-btn-ghost hidden h-9 items-center gap-2 rounded-xl bg-white/10 px-4 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    <i class="fas fa-sliders text-[11px]" aria-hidden="true"></i>
+                    Manage periods
+                  </a>
+                <?php endif; ?>
+              </div>
+            </div>
+
+            <!-- Right: countdown -->
+            <div id="hero-count" class="w-full lg:w-auto">
+              <p id="hero-count-label" class="text-xs font-semibold uppercase tracking-wider text-white/75">&nbsp;</p>
+              <div class="hero-glass mt-2 grid grid-cols-4 gap-2 rounded-2xl bg-white/10 p-2 ring-1 ring-white/20 backdrop-blur-md sm:gap-3 sm:p-3">
+                <?php foreach (['days' => 'Days', 'hours' => 'Hours', 'mins' => 'Minutes', 'secs' => 'Seconds'] as $unit => $unitLabel): ?>
+                  <div class="hero-tile flex min-w-0 flex-col items-center rounded-xl bg-white/10 px-1 py-2.5 sm:px-4 sm:py-3">
+                    <span id="cd-<?= $unit ?>" class="text-3xl font-extrabold leading-none tabular-nums sm:text-4xl xl:text-5xl">--</span>
+                    <span class="mt-1.5 text-[10px] font-medium uppercase tracking-wide text-white/70 sm:text-xs"><?= $unitLabel ?></span>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+              <p id="hero-count-foot" class="mt-2 text-xs text-white/75">&nbsp;</p>
+            </div>
+          </div>
+
+          <!-- Screen readers get a once-a-minute summary instead of every tick. -->
+          <p id="hero-sr" class="sr-only" aria-live="polite"></p>
+        </section>
 
         <div id="error-state" class="hidden items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800" role="alert">
           <i class="fas fa-circle-exclamation mt-0.5 text-rose-500" aria-hidden="true"></i>
@@ -179,37 +264,18 @@ $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 
 
         <!-- ===== KPI SUMMARY CARDS ===== -->
         <section aria-labelledby="summary-title">
-          <div class="mb-4 flex items-start gap-3">
-            <span class="mt-0.5 h-8 w-1 rounded-full bg-gradient-to-b from-[#6010FF] to-[#8B5CF6]"></span>
-            <div>
-              <h2 id="summary-title" class="text-base font-semibold tracking-tight text-slate-900">Summary</h2>
-              <p class="mt-0.5 text-xs text-slate-500"><?= $e($departmentLabel) ?> department at a glance</p>
-            </div>
-          </div>
 
           <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            <?php foreach ($kpis as [$label, $id, $description, $icon, $card, $bar, $chip]): ?>
-              <article class="group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br <?= $card ?> via-white to-white p-4 shadow-sm transition duration-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
-                <span class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r <?= $bar ?>"></span>
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl ring-1 <?= $chip ?>"><i class="fas <?= $icon ?> text-sm" aria-hidden="true"></i></span>
-                <div class="mt-4">
-                  <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs"><?= $e($label) ?></p>
-                  <p id="<?= $id ?>" class="mt-1 text-2xl font-bold tabular-nums tracking-tight text-slate-900 sm:text-3xl"><?= $skeleton ?></p>
-                  <p class="mt-1 text-xs leading-snug text-slate-500"><?= $e($description) ?></p>
+            <?php foreach ($kpis as $kpi): ?>
+              <article class="group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 <?= $kpi['hover'] ?> hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl ring-1 <?= $kpi['chip'] ?>"><i class="fas <?= $kpi['icon'] ?> text-sm" aria-hidden="true"></i></span>
+                <div class="mt-4 min-w-0">
+                  <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs"><?= $e($kpi['label']) ?></p>
+                  <p id="<?= $kpi['id'] ?>" class="mt-1 truncate text-2xl font-bold tabular-nums tracking-tight text-slate-900 sm:text-3xl"><?= $skeleton ?></p>
+                  <p<?= isset($kpi['detail_id']) ? ' id="' . $kpi['detail_id'] . '"' : '' ?> class="mt-1 text-xs leading-snug text-slate-500"><?= $e($kpi['description']) ?></p>
                 </div>
               </article>
             <?php endforeach; ?>
-
-            <!-- Active Evaluation -->
-            <article class="group relative flex min-h-[150px] flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-amber-50/80 via-white to-white p-4 shadow-sm transition duration-200 hover:border-amber-200 hover:shadow-md motion-safe:hover:-translate-y-0.5 sm:p-5">
-              <span class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-amber-500 to-amber-500/10"></span>
-              <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100"><i class="fas fa-hourglass-half text-sm" aria-hidden="true"></i></span>
-              <div class="mt-4 min-w-0">
-                <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:text-xs">Active Evaluation</p>
-                <p id="kpi-active" class="mt-1 truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl"><?= $skeleton ?></p>
-                <p id="kpi-active-detail" class="mt-1 truncate text-xs leading-snug text-slate-500">&nbsp;</p>
-              </div>
-            </article>
           </div>
         </section>
 

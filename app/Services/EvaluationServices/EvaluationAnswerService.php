@@ -3,6 +3,7 @@
 namespace App\Services\EvaluationServices;
 
 use App\Repositories\EvaluationRepo\EvaluationAnswerRepository;
+use App\Services\Settings\Settings;
 use App\Services\EvaluationServices\EvaluationStatusService;
 use RuntimeException;
 use PDO;
@@ -45,6 +46,17 @@ class EvaluationAnswerService
         }
 
         $comment = trim($comment);
+
+        // Same limits the form shows (Settings > Evaluation).
+        $commentMin = Settings::int('evaluation.comment_min');
+        $commentMax = Settings::int('evaluation.comment_max');
+        $commentLength = mb_strlen($comment);
+
+        if ($commentLength < $commentMin || $commentLength > $commentMax) {
+
+            throw new EvaluationRequestException("The comment must be {$commentMin} to {$commentMax} characters.");
+
+        }
 
         $normalized = [];
 

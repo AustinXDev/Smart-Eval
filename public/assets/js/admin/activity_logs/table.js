@@ -30,6 +30,30 @@ function updateCounts(counts = {}) {
   });
 }
 
+// Banner panel: entries per log type for the current search/filters.
+function renderBanner(counts = {}) {
+  const keys = ["admin", "student", "system"];
+  const values = Object.fromEntries(keys.map((k) => [k, Number(counts[k]) || 0]));
+  const total = keys.reduce((sum, k) => sum + values[k], 0);
+  const set = (id, text) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = text;
+  };
+
+  set("hero-total", total.toLocaleString());
+  keys.forEach((k) => {
+    const share = total ? Math.round((values[k] / total) * 100) : 0;
+    set(`hero-${k}`, values[k].toLocaleString());
+    set(`hero-${k}-pct`, `${share}%`);
+    const bar = document.getElementById(`hero-${k}-bar`);
+    if (bar) bar.style.width = `${share}%`;
+  });
+
+  const f = currentFilters();
+  const filtered = f.search || f.module || f.department || f.from || f.to;
+  set("hero-scope", filtered ? "Matching your filters" : "All entries");
+}
+
 function updateModules(modules = []) {
   const select = el.module();
   const selected = select.value;
@@ -71,6 +95,7 @@ async function loadPage(request, callback) {
     // Ignore side effects from responses that a newer request has replaced.
     if (draw === latestDraw) {
       updateCounts(response.counts);
+      renderBanner(response.counts);
       updateModules(response.modules);
     }
 

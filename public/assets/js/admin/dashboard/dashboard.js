@@ -4,6 +4,7 @@ import { logout } from "../shared/logout.js";
 import { nameToInitials } from "../shared/utils.js";
 import { countUp } from "../shared/count_up.js";
 import { getAdjectiveRating } from "../report_analytics/modules/helpers/formatters.js";
+import { renderHero } from "./hero.js";
 
 // Sidebar/header logout buttons call window.logout().
 window.logout = logout;
@@ -36,34 +37,15 @@ function setText(id, value) {
 // HEADER + ACTIVE EVALUATION CARD
 // ================================================================
 
+// The banner (#hero) is rendered by hero.js; this fills the KPI card.
 function renderPeriod(period) {
-  const status = $("hdr-status");
-  const dates = $("hdr-dates");
-
   if (!period) {
-    setText("hdr-year", "No active period");
-    setText("hdr-semester", "—");
-    dates.classList.add("hidden");
-    status.className =
-      "inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700";
-    status.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>Inactive';
-
     setText("kpi-active", "No Active Period");
     setText("kpi-active-detail", "No evaluation is currently running");
     return;
   }
 
-  const start = parseDate(period.start_date);
   const end = parseDate(period.end_date);
-  const range = start && end ? `${dateFmt.format(start)} – ${dateFmt.format(end)}` : "";
-
-  setText("hdr-year", `A.Y. ${period.academic_year}`);
-  setText("hdr-semester", period.semester);
-  dates.textContent = range ? `· ${range}` : "";
-  dates.classList.toggle("hidden", !range);
-  status.className =
-    "inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700";
-  status.innerHTML = '<span class="h-1.5 w-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse"></span>Active';
 
   setText("kpi-active", "Active");
   const daysLeft = end ? Math.ceil((end - Date.now()) / 86_400_000) : null;
@@ -418,15 +400,18 @@ function renderActivities(activities = []) {
 // LOAD + LIVE UPDATES
 // ================================================================
 
+// Header status card: [card tint, icon circle, ping, glyph, label, pulse]
 function setLive(state) {
   const styles = {
-    live: ["bg-emerald-400", "bg-emerald-500", "Live", true],
-    paused: ["bg-slate-300", "bg-slate-400", "Paused", false],
-    offline: ["bg-rose-400", "bg-rose-500", "Reconnecting", true],
+    live: ["border-emerald-100 bg-emerald-50", "bg-emerald-500", "bg-emerald-400", "fa-check", "Dashboard live", true],
+    paused: ["border-slate-200 bg-slate-50", "bg-slate-400", "bg-slate-300", "fa-pause", "Updates paused", false],
+    offline: ["border-rose-200 bg-rose-50", "bg-rose-500", "bg-rose-400", "fa-rotate", "Reconnecting", true],
   };
-  const [ping, dot, label, pulse] = styles[state];
-  $("live-ping").className = `absolute inline-flex h-full w-full rounded-full opacity-75 ${ping} ${pulse ? "motion-safe:animate-ping" : "hidden"}`;
-  $("live-dot").className = `relative inline-flex h-2 w-2 rounded-full ${dot}`;
+  const [card, icon, ping, glyph, label, pulse] = styles[state];
+  $("live-card").className = `flex w-fit items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors ${card}`;
+  $("live-icon").className = `relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white ${icon}`;
+  $("live-ping").className = `absolute inline-flex h-full w-full rounded-full opacity-40 ${ping} ${pulse ? "motion-safe:animate-ping" : "hidden"}`;
+  $("live-glyph").className = `fas ${glyph} relative text-xs`;
   setText("live-label", label);
 }
 
@@ -447,6 +432,8 @@ async function loadDashboard() {
     }
 
     const d = response.data;
+    // When a countdown reaches zero, reload so the banner switches state.
+    renderHero(d, () => loadDashboard());
     renderPeriod(d.period);
     renderCards(d.cards);
     renderCurrent(d.period, d.participation);

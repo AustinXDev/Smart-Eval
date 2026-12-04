@@ -52,6 +52,14 @@ function initTabs() {
     });
   });
 
+  // Banner shortcuts (e.g. "View system information").
+  document.querySelectorAll("[data-go-tab]").forEach((link) =>
+    link.addEventListener("click", () => {
+      show(link.dataset.goTab, true);
+      document.getElementById("settingsTabs")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }),
+  );
+
   show(location.hash.slice(1) || "account");
 }
 

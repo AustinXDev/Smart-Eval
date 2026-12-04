@@ -7,6 +7,7 @@ import { renderHistoricalBanner } from "../report_analytics/modules/render/histo
 import { nameToInitials } from "./utils.js";
 import { getAdjectiveRating } from "../report_analytics/modules/helpers/formatters.js";
 import { get, post } from "../../services/http.js";
+import { createDataTable } from "./datatable_config.js";
 
 function tableEmptyState(title, description, icon) {
   return `
@@ -22,427 +23,354 @@ function tableEmptyState(title, description, icon) {
   `;
 }
 
+// ================================================================
+// TEACHER RANKING (same table as production, 11-25-2026 version)
+// Helpers below are used by the ranking table only.
+// ================================================================
+
+const analyticsTableUI = {
+  header: "bg-indigo-50/60",
+  cell: "px-4 py-3 align-middle border-b border-slate-100",
+  action: `inline-flex h-9 w-9 items-center justify-center rounded-lg
+    border border-slate-200 bg-white text-slate-600
+    transition-colors hover:border-indigo-200 hover:bg-indigo-50
+    hover:text-indigo-700 focus-visible:outline-none
+    focus-visible:ring-2 focus-visible:ring-indigo-500`,
+};
+
+function tableText(value) {
+  return escapeHTML(String(value ?? "—"));
+}
+
+function tableInitials(name) {
+  return String(name ?? "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word.charAt(0))
+    .join("")
+    .toUpperCase() || "?";
+}
+
+function tablePerson(name, secondary) {
+  return `
+    <div class="flex min-w-0 items-center gap-3">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center
+                  rounded-xl bg-indigo-50 text-xs font-semibold
+                  text-indigo-700">
+        ${tableText(tableInitials(name))}
+      </div>
+
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold leading-5
+                  text-slate-900" title="${tableText(name)}">
+          ${tableText(name)}
+        </p>
+        <p class="mt-0.5 truncate text-xs text-slate-500"
+           title="${tableText(secondary)}">
+          ${tableText(secondary)}
+        </p>
+      </div>
+    </div>
+  `;
+}
+
+function tableBadge(label, color = "slate", icon = "") {
+  const colors = {
+    slate: "bg-slate-100 text-slate-700",
+    green: "bg-emerald-50 text-emerald-700",
+    amber: "bg-amber-50 text-amber-700",
+    red: "bg-rose-50 text-rose-700",
+    blue: "bg-blue-50 text-blue-700",
+    violet: "bg-violet-50 text-violet-700",
+  };
+
+  return `
+    <span class="inline-flex items-center justify-center gap-1.5
+                 rounded-lg px-2.5 py-1.5 text-xs font-semibold
+                 whitespace-nowrap ${colors[color] ?? colors.slate}">
+      ${icon ? `<i class="fa-solid ${icon}" aria-hidden="true"></i>` : ""}
+      ${tableText(label)}
+    </span>
+  `;
+}
+
+function analyticsHeader(thead) {
+  thead.classList.add("bg-indigo-50/60");
+
+  thead.querySelectorAll("th").forEach(th => {
+    th.classList.add(
+      "px-4", "py-3.5", "text-xs", "font-semibold",
+      "text-slate-600", "whitespace-nowrap",
+      "border-b", "border-indigo-100"
+    );
+  });
+}
+
+function analyticsRow(row) {
+  row.classList.add("group", "transition-colors", "hover:bg-indigo-50/30");
+
+  row.querySelectorAll("td").forEach(td => {
+    td.classList.add(
+      "px-4", "py-3", "align-middle",
+      "border-b", "border-slate-100"
+    );
+  });
+}
+
+
+
+// Created through the shared createDataTable() (datatable_config.js) for the
+// .se-datatable styling, scroll area and footer. Every option below is the
+// production table's own; ordering is turned back on because the shared
+// default switches it off and this table ranks by `order`.
 export function initRankingTable() {
-  const tableEl = "#tbl-ranking";
-
-  if ($.fn.DataTable.isDataTable(tableEl)) {
-    return $(tableEl).DataTable();
-  }
-
-  return $(tableEl).DataTable({
-    pageLength: 8,
+  const table = createDataTable("#tbl-ranking", {
+    pageLength: 10,
     lengthChange: false,
     searching: true,
-    dom: "tip",
+    ordering: true,
+
     language: {
       emptyTable: tableEmptyState(
         "No teacher rankings yet",
         "Ranked results will appear when evaluation data is available.",
-        "fa-chart-column",
+        "fa-chart-column"
       ),
       zeroRecords: tableEmptyState(
         "No matching teachers",
-        "Try adjusting your search to find a teacher.",
-        "fa-magnifying-glass",
+        "Try adjusting your search.",
+        "fa-magnifying-glass"
       ),
     },
 
-    // ============================================================
-    // HEADER CONTAINER STYLING
-    // ============================================================
-    headerCallback: function (thead) {
-      $(thead).addClass(
-        "border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500",
-      );
-    },
+    headerCallback: analyticsHeader,
 
-    // ============================================================
-    // COLUMNS
-    // ============================================================
     columns: [
-      // RANK
       {
         title: "Rank",
         data: null,
-        className: "whitespace-nowrap px-5 py-3.5 text-center font-semibold",
-        render: (v, type, row, meta) => {
-          const n = meta.row + 1;
-
-          if (type !== "display") return n;
-
-          const cls =
-            n === 1
-              ? "border-violet-200 bg-violet-50 text-violet-700"
-              : n === 2
-                ? "border-slate-300 bg-slate-50 text-slate-600"
-                : n === 3
-                  ? "border-orange-200 bg-orange-50 text-orange-700"
-                  : "border-slate-200 bg-white text-slate-500";
-
-          return `
-            <div class="flex items-center justify-center">
-              <span
-                class="
-                  rank-pill ${cls}
-                  inline-flex
-                  h-8 w-8
-                  items-center justify-center
-                  rounded-lg
-                  border
-                  text-[11px]
-                  font-bold
-                  tracking-tight
-                  shadow-sm
-                  transition-all
-                  duration-200
-                  group-hover:-translate-y-0.5
-                "
-              >
-                ${n}
-              </span>
-            </div>
-          `;
+        orderable: false,
+        searchable: false,
+        className: "text-center",
+        render: (data, type) => {
+          if (type !== "display") return "";
+          return `<span class="rank-value"></span>`;
         },
       },
 
-      // TEACHER
       {
         title: "Teacher",
         data: "employee_id",
-        className: "whitespace-nowrap px-5 py-3.5 font-semibold",
-        render: (v, type, row) => {
-          const initials = row.full_name
-            .split(" ")
-            .map((w) => w[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase();
+        orderable: false,
+        className: "min-w-56",
+        render: (value, type, row) => {
+          if (type !== "display") {
+            return `${row.full_name ?? ""} ${value ?? ""}`;
+          }
+
+          return tablePerson(row.full_name, value);
+        },
+      },
+
+      {
+        title: "Mean Score",
+        data: "mean_score",
+        orderable: false,
+        className: "text-center",
+        render: (value, type) => {
+          const score = Number(value);
+
+          if (type !== "display") {
+            return Number.isFinite(score) ? score : -1;
+          }
+
+          if (value == null || !Number.isFinite(score)) {
+            return "—";
+          }
 
           return `
-            <div class="flex min-w-[220px] items-center gap-3">
-              <div
-                class="
-                  flex h-9 w-9 shrink-0
-                  items-center justify-center
-                  rounded-xl
-                  border border-violet-100
-                  bg-violet-50
-                  text-[10px]
-                  font-bold
-                  text-violet-600
-                  transition-all duration-200
-                  group-hover:border-violet-200
-                  group-hover:bg-violet-100
-                "
-              >
-                ${escapeHTML(initials)}
-              </div>
-
-              <div class="min-w-0">
-                <p
-                  class="
-                    truncate
-                    text-sm
-                    font-[Roboto]
-                    font-semibold
-                    leading-5
-                    text-slate-800
-                    transition-colors
-                    duration-150
-                    group-hover:text-slate-900
-                  "
-                >
-                  ${escapeHTML(row.full_name)}
-                </p>
-
-                <p
-                  class="
-                    mt-0.5
-                    text-[11px]
-                    font-medium
-                    text-slate-400
-                  "
-                >
-                  ${escapeHTML(v)}
-                </p>
-              </div>
-            </div>
+            <span class="inline-flex items-baseline gap-1 rounded-lg
+                         bg-violet-50 px-3 py-1.5 text-violet-800">
+              <span class="text-sm font-bold tabular-nums">
+                ${score.toFixed(2)}
+              </span>
+              <span class="text-xs font-medium text-violet-500">
+                / 5.00
+              </span>
+            </span>
           `;
         },
       },
 
-      // MEAN SCORE
-      {
-        title: "Mean Score",
-        data: "mean_score",
-        className: "whitespace-nowrap px-5 py-3.5 text-center font-semibold",
-        render: (v, type) => {
-          const score = Number(v);
-
-          if (type !== "display") return score;
-
-          return `
-          <div class="flex items-center justify-center">
-            <span
-              class="
-                inline-flex
-                items-baseline
-                rounded-lg
-                border border-violet-100
-                bg-violet-50
-                px-2.5 py-1.5
-                text-xs
-                font-[Roboto]
-                font-bold
-                tracking-tight
-                text-violet-700
-                transition-all
-                duration-200
-                group-hover:border-violet-200
-                group-hover:bg-violet-100
-              "
-            >
-              ${score.toFixed(2)}
-              <span
-                class="
-                  ml-0.5
-                  text-[9px]
-                  font-medium
-                  text-violet-400
-                "
-              >
-                / 5
-              </span>
-            </span>
-          </div>
-        `;
-        },
-      },
-
-      // RATING
       {
         title: "Rating",
         data: "mean_score",
-        className: "whitespace-nowrap px-5 py-3.5 text-center font-semibold",
-        render: (v) => {
-          const rating = (v) => {
-            const adjective = getAdjectiveRating(v);
+        orderable: false,
+        className: "text-center",
+        render: (value, type) => {
+           const score = Number(value);
 
-            const style = {
-              Outstanding: "text-green-700",
-              "Very Satisfactory": "text-blue-700",
-              Satisfactory: "text-yellow-700",
-              Fair: "text-orange-700",
-              Poor: "text-red-700",
-              "No Data": "text-gray-700",
+            if (value === null || value === "" ||
+                !Number.isFinite(score)) {
+              return type === "display"
+                ? tableBadge("No Data", "slate")
+                : "No Data";
+            }
+        
+            const rating = getAdjectiveRating(score);
+        
+            if (type !== "display") {
+              return rating;
+            }
+        
+            const variants = {
+              "Outstanding": {
+                color: "green",
+                icon: "fa-trophy",
+              },
+              "Very Satisfactory": {
+                color: "blue",
+                icon: "fa-circle-check",
+              },
+              "Satisfactory": {
+                color: "slate",
+                icon: "fa-check",
+              },
+              "Fair": {
+                color: "amber",
+                icon: "fa-minus",
+              },
+              "Poor": {
+                color: "red",
+                icon: "fa-circle-exclamation",
+              },
             };
+        
+            const config = variants[rating];
+        
+            return tableBadge(
+              rating,
+              config.color,
+              config.icon
+            );
+          },
+      },
 
-            const className = style[adjective] ?? "text-gray-700";
+      {
+        title: "Evaluators",
+        data: "total_evaluated",
+        orderable: false,
+        className: "text-center",
+        render: (value, type) => {
+          const count = Number(value);
 
-            return `
-                <span class="text-xs font-medium ${className}">
-                    ${adjective}
-                </span>
-            `;
-          };
+          if (type !== "display") {
+            return Number.isFinite(count) ? count : 0;
+          }
 
           return `
-          <div class="flex items-center justify-center">
-            ${rating(v)}
-          </div>
-        `;
+            <span class="inline-flex items-center justify-center gap-2
+                         text-sm font-semibold tabular-nums text-slate-800">
+              <i class="fa-solid fa-users text-xs text-indigo-400"
+                 aria-hidden="true"></i>
+              ${Number.isFinite(count) ? count.toLocaleString() : "—"}
+            </span>
+          `;
         },
       },
 
-      // REVIEWS
-      {
-        title: "Total Evaluators",
-        data: "total_evaluated",
-        className: "whitespace-nowrap px-5 py-3.5 text-center font-semibold",
-        render: (v) => `
-          <div class="flex items-center justify-center">
-            <div
-              class="
-                inline-flex
-                items-center
-                gap-2
-                text-sm
-                font-medium
-                text-slate-600
-              "
-            >
-              <span
-                class="
-                  flex h-7 w-7 shrink-0
-                  items-center justify-center
-                  rounded-lg
-                  border border-slate-100
-                  bg-slate-50
-                  text-slate-400
-                  transition-colors
-                  duration-150
-                  group-hover:bg-white
-                "
-              >
-                <i class="fa-solid fa-users text-[9px]"></i>
-              </span>
-
-              <span class="tabular-nums">
-                ${escapeHTML(v)}
-              </span>
-            </div>
-          </div>
-        `,
-      },
-
-      // ACTIONS
       {
         title: "Actions",
         data: null,
         orderable: false,
         searchable: false,
-        className: "whitespace-nowrap px-5 py-3.5 text-center font-semibold",
+        className: "text-center",
         render: (data, type, row) => {
-          const isClosed = state.isClosed;
+          if (type !== "display") return "";
+
+          const teacherId = tableText(row.teacher_id);
+          const teacherName = tableText(row.full_name);
+          const mean = tableText(row.mean_score);
 
           return `
-          <div class="flex items-center justify-center gap-1.5">
-            <button
-              class="
-                comment-btn
-                btn-act
-                btn-act--blue
-                btn-view
-                inline-flex
-                h-8 w-8
-                items-center justify-center
-                rounded-lg
-                border border-slate-200
-                bg-white
-                text-slate-500
-                shadow-sm
-                transition-all
-                duration-200
-                hover:-translate-y-0.5
-                hover:border-sky-200
-                hover:bg-sky-50
-                hover:text-sky-600
-                focus:outline-none
-                focus:ring-2
-                focus:ring-violet-500/20
-                active:scale-95
-              "
-              data-id="${row.teacher_id}"
-              data-mean="${row.mean_score}"
-              data-name="${escapeHTML(row.full_name)}"
-              title="View Comments"
-              aria-label="View Comments"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="M21 15a4 4 0 0 1-4 4H8l-5 3V5a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"
-                />
-              </svg>
-            </button>
-            
-            ${
-              isClosed
-                ? `
-                    <!-- View teacher report (PDF opens in a new tab) -->
-                    <button
-                        type="button"
-                        class="
-                            btn-act
-                            btn-act--green
-                            btn-teacher-report
-                            inline-flex
-                            h-8 w-8
-                            items-center justify-center
-                            rounded-lg
-                            border border-slate-200
-                            bg-white
-                            text-slate-500
-                            shadow-sm
-                            transition-all
-                            duration-200
-                            hover:-translate-y-0.5
-                            hover:border-emerald-200
-                            hover:bg-emerald-50
-                            hover:text-emerald-600
-                            focus:outline-none
-                            focus:ring-2
-                            focus:ring-violet-500/20
-                            active:scale-95
-                        "
-                        data-id="${row.teacher_id}"
-                        data-name="${escapeHTML(row.full_name)}"
-                        title="View Report"
-                        aria-label="View report for ${escapeHTML(row.full_name)}"
-                    >
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                            <circle cx="12" cy="12" r="3" />
-                        </svg>
-                    </button>
-                    `
-                : ""
-            }
+            <div class="flex items-center justify-center gap-2">
+              <button
+                type="button"
+                class="comment-btn btn-view ${analyticsTableUI.action} cursor-pointer"
+                data-id="${teacherId}"
+                data-name="${teacherName}"
+                data-mean="${mean}"
+                title="View Comments"
+                aria-label="View comments for ${teacherName}">
+                <i class="fa-regular fa-comment-dots text-sm"
+                   aria-hidden="true"></i>
+              </button>
 
-        </div>
-        `;
+              <button
+                type="button"
+                class="btn-teacher-report ${analyticsTableUI.action} cursor-pointer"
+                data-id="${teacherId}"
+                data-name="${teacherName}"
+                title="View Teacher Report"
+                aria-label="View report for ${teacherName}">
+                <i class="fa-regular fa-eye text-sm" aria-hidden="true"></i>
+              </button>
+            </div>
+          `;
         },
       },
     ],
 
-    // DEFAULT ORDER
     order: [
       [2, "desc"],
       [4, "desc"],
     ],
 
-    // ROW STYLING
-    createdRow: function (row) {
-      row.classList.add(
-        "group",
-        "transition-colors",
-        "duration-150",
-        "hover:bg-slate-50/70",
-      );
+    createdRow: analyticsRow,
 
-      row.querySelectorAll("td").forEach((td, index) => {
-        td.classList.add("px-5", "py-4", "align-middle", "whitespace-nowrap");
+    drawCallback: function () {
+      const api = this.api();
+      const page = api.page.info();
 
-        if (index !== 1) {
-          td.classList.add("text-center");
-        }
-      });
+      api.rows({ page: "current" }).every(function (rowIndex, tableLoop, rowLoop) {
+        const rank = page.start + rowLoop + 1;
+        const cell = this.node()?.querySelector(".rank-value");
 
-      row.querySelectorAll("button").forEach((btn) => {
-        btn.classList.add("cursor-pointer");
+        if (!cell) return;
+
+        const styles = {
+          1: "bg-amber-50 text-amber-700",
+          2: "bg-slate-100 text-slate-700",
+          3: "bg-orange-50 text-orange-700",
+        };
+
+        const icons = {
+          1: "fa-crown",
+          2: "fa-medal",
+          3: "fa-award",
+        };
+
+        cell.className = `
+          rank-value inline-flex min-w-10 items-center justify-center
+          gap-1.5 rounded-lg px-2.5 py-1.5
+          text-xs font-bold tabular-nums
+          ${styles[rank] ?? "bg-slate-50 text-slate-600"}
+        `;
+
+        cell.innerHTML = `
+          ${icons[rank] ? `<i class="fa-solid ${icons[rank]}" aria-hidden="true"></i>` : ""}
+          ${rank}
+        `;
       });
     },
   });
+
+  return table;
 }
+
+
 
 export function initNotEvaluatedTable() {
   const tableEl = "#tbl-not-evaluated";

@@ -115,12 +115,15 @@ if ($isSuper) {
         ['Activity log entries', $one('SELECT COUNT(*) FROM activity_logs'), 'total', 'fa-clock-rotate-left'],
     ];
     try {
+        // Same rule as the dashboard and monitoring (EvaluationRepository::findActiveByDepartment):
+        // a period is running while is_active = 1. The scheduler clears is_active when it closes one.
         $system['periods'] = $pdo->query(
             "SELECT target_dept, academic_year, semester, start_date, end_date
-             FROM evaluation_periods WHERE is_active = 1 AND is_closed = 0 AND is_archived = 0
+             FROM evaluation_periods WHERE is_active = 1
              ORDER BY target_dept"
         )->fetchAll(PDO::FETCH_ASSOC);
-    } catch (Throwable) {
+    } catch (Throwable $ex) {
+        error_log('[SETTINGS] Open periods query failed: ' . $ex->getMessage());
         $system['periods'] = [];
     }
     // [label, ok?, detail when ok, detail when not]
@@ -162,7 +165,7 @@ $saveBar = static function (string $section) use ($e, $lastChange): string {
 };
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -174,7 +177,7 @@ $saveBar = static function (string $section) use ($e, $lastChange): string {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
   <?php require __DIR__ . '/../partials/theme_head.php'; ?>
 </head>
-<body class="bg-slate-50 pb-xl">
+<body class="se-canvas bg-slate-50 pb-xl">
   <div class="pb-lg relative mx-auto flex min-h-dvh max-w-screen-2xl">
 
     <?php require __DIR__ . '/../partials/header.php'; ?>
@@ -183,24 +186,94 @@ $saveBar = static function (string $section) use ($e, $lastChange): string {
     <main class="min-h-screen w-full min-w-0 px-2 pb-8 pt-20 lg:ml-70 lg:px-10">
       <div class="mx-auto max-w-[1200px] space-y-6">
 
-        <!-- ===== PAGE HEADER ===== -->
-        <header class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div class="px-5 py-5 sm:px-7 sm:py-6">
-            <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span class="font-medium">Settings</span>
-              <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-              <span class="rounded-md bg-[#6010FF]/10 px-2 py-0.5 font-semibold text-[#6010FF]" id="crumbTab"><?= $e(reset($tabs)[0]) ?></span>
-            </nav>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">Settings</h1>
-            <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">
-              <?= $isSuper
-                ? 'Manage your account, the student evaluation form, sign-in security and review system information.'
-                : 'Manage your profile, password and trusted devices.' ?>
-            </p>
-          </div>
+        <!-- ===== PAGE HEADER (banner) ===== -->
+        <?php
+          $servicesOk = $isSuper ? count(array_filter($system['services'], static fn ($svc) => $svc[1])) : 0;
+          $servicesTotal = $isSuper ? count($system['services']) : 0;
+          $servicesRate = $servicesTotal ? (int) round($servicesOk / $servicesTotal * 100) : 0;
+        ?>
+        <header id="hero" aria-labelledby="hero-title"
+                class="relative isolate overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+          <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+               class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+          <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+          <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
 
-          <?php if (count($tabs) > 1): ?>
-            <div class="border-t border-slate-100 px-3 sm:px-5">
+          <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+
+            <!-- Left: who is signed in, title -->
+            <div class="min-w-0">
+              <!-- Current section; index.js keeps #crumbTab in sync with the open tab -->
+              <span class="hero-chip inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20 backdrop-blur-sm">
+                <i class="fa-solid fa-gear text-[10px]" aria-hidden="true"></i>
+                Settings · <span id="crumbTab"><?= $e(reset($tabs)[0]) ?></span>
+              </span>
+
+              <h1 id="hero-title" class="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">Settings</h1>
+              <p class="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+                <?= $isSuper
+                  ? 'Manage your account, the student evaluation form, sign-in security and review system information.'
+                  : 'Manage your profile, password and trusted devices.' ?>
+              </p>
+
+              <div class="mt-5 flex min-w-0 items-center gap-3">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-bold text-[#2b2170]" aria-hidden="true"><?= $e($initials ?: '?') ?></span>
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold"><?= $e($me->fullName ?: $me->username) ?></p>
+                  <p class="truncate text-xs text-white/70">@<?= $e($me->username) ?> · <?= $e(Admin::roleLabel($me->role)) ?></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: system status (super admin) or account summary -->
+            <div class="w-full lg:w-80">
+              <?php if ($isSuper): ?>
+                <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Services configured</p>
+                <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                  <div class="flex items-end justify-between gap-3">
+                    <p class="text-4xl font-extrabold leading-none tracking-tight tabular-nums xl:text-5xl"><?= $servicesOk ?><span class="text-xl font-bold text-white/60">/<?= $servicesTotal ?></span></p>
+                    <p class="text-right text-xs text-white/75"><?= $servicesOk === $servicesTotal ? 'Everything is set up' : ($servicesTotal - $servicesOk) . ' need' . ($servicesTotal - $servicesOk === 1 ? 's' : '') . ' attention' ?></p>
+                  </div>
+                  <div class="hero-track mt-4 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Services configured" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $servicesRate ?>">
+                    <div class="h-full rounded-full <?= $servicesOk === $servicesTotal ? 'bg-white' : 'bg-amber-300' ?>" style="width: <?= $servicesRate ?>%"></div>
+                  </div>
+                  <div class="mt-4 grid grid-cols-2 gap-2">
+                    <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                      <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Running evaluations</p>
+                      <p class="mt-0.5 text-lg font-bold tabular-nums"><?= count($system['periods']) ?></p>
+                    </div>
+                    <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                      <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Environment</p>
+                      <p class="mt-0.5 truncate text-lg font-bold"><?= $e(ucfirst((string) ($_ENV['APP_ENV'] ?? 'production'))) ?></p>
+                    </div>
+                  </div>
+                  <button type="button" data-go-tab="system"
+                    class="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    View system information <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
+                  </button>
+                </div>
+              <?php else: ?>
+                <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Your account</p>
+                <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                  <div class="grid grid-cols-2 gap-2">
+                    <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                      <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Role</p>
+                      <p class="mt-0.5 truncate text-sm font-bold"><?= $e(Admin::roleLabel($me->role)) ?></p>
+                    </div>
+                    <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                      <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Member since</p>
+                      <p class="mt-0.5 truncate text-sm font-bold"><?= $e($date($me->createdAt)) ?></p>
+                    </div>
+                  </div>
+                  <p class="mt-3 text-xs text-white/75">Keep your email up to date: sign-in codes are sent there.</p>
+                </div>
+              <?php endif; ?>
+            </div>
+          </div>
+        </header>
+
+        <?php if (count($tabs) > 1): ?>
+            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white px-3 sm:px-5">
               <div role="tablist" aria-label="Settings sections" class="-mb-px flex gap-1 overflow-x-auto" id="settingsTabs">
                 <?php foreach ($tabs as $id => [$label, $icon]): ?>
                   <button type="button" role="tab" id="tab-<?= $id ?>" aria-controls="panel-<?= $id ?>" data-tab="<?= $id ?>"
@@ -212,8 +285,7 @@ $saveBar = static function (string $section) use ($e, $lastChange): string {
                 <?php endforeach; ?>
               </div>
             </div>
-          <?php endif; ?>
-        </header>
+        <?php endif; ?>
 
         <!-- =================================================================
              MY ACCOUNT

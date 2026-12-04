@@ -168,9 +168,15 @@ export function createDataTable(
   // INITIALIZE DATATABLE
   // ==============================================================
 
+  // language is merged, not replaced, so a page can change only some
+  // messages (e.g. emptyTable) and keep the shared info and pagination text.
   const table = $(selector).DataTable({
     ...defaultConfig,
     ...options,
+    language: {
+      ...defaultConfig.language,
+      ...(options.language ?? {}),
+    },
   });
 
   const wrapper = table.table().container();

@@ -51,7 +51,7 @@ $accent = [
 $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slate-100 align-middle"></span>';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,7 +75,7 @@ $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slat
     /* Table pagination styles live in custom.css (#monitoring-student-table_wrapper). */
   </style>
 </head>
-<body class="bg-slate-50 pb-xl">
+<body class="se-canvas bg-slate-50 pb-xl">
   <div class="pb-lg relative mx-auto flex min-h-dvh max-w-screen-2xl">
 
     <?php require __DIR__ . '/../partials/header.php'; ?>
@@ -84,56 +84,88 @@ $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slat
     <main class="min-h-screen w-full min-w-0 px-2 pb-8 pt-20 lg:ml-70 lg:px-10">
       <div class="mx-auto max-w-[1500px] space-y-6">
 
-        <!-- ===== PAGE HEADER ===== -->
-        <header class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#6010FF]/[0.07] via-white to-white shadow-sm">
-          <div class="flex flex-col gap-6 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            <div class="min-w-0 flex-1">
-              <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span class="font-medium">Evaluation Monitoring</span>
-                <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-                <span class="rounded-md bg-[#6010FF]/10 px-2 py-0.5 font-semibold text-[#6010FF]"><?= $e($departmentLabel) ?></span>
-              </nav>
+        <!-- ===== PAGE HEADER (evaluation banner) ===== -->
+        <header id="hero" aria-labelledby="hero-title"
+                class="relative isolate overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+          <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+               class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+          <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+          <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
 
-              <div class="space-y-1.5">
-                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Evaluation Monitoring</h1>
-                <p class="max-w-2xl text-sm leading-relaxed text-slate-500">
-                  Monitor student participation, track evaluation progress, and identify students who have not completed their teacher evaluations during the active evaluation period.
-                </p>
-              </div>
+          <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
 
-              <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <span class="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-                  <i class="far fa-calendar text-[#6010FF]" aria-hidden="true"></i>
-                  Active Period
-                </span>
-                <span class="hidden h-4 w-px bg-slate-200 sm:block" aria-hidden="true"></span>
-                <span id="period-year" class="text-xs font-semibold text-slate-800"><span class="inline-block h-3 w-20 animate-pulse rounded bg-slate-100 align-middle"></span></span>
-                <span class="text-xs text-slate-300" aria-hidden="true">/</span>
-                <span id="period-semester" class="text-xs font-semibold text-slate-800"><span class="inline-block h-3 w-16 animate-pulse rounded bg-slate-100 align-middle"></span></span>
-                <span id="period-state" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500">
-                  <span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span>
+            <!-- Left: period, title, actions -->
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Period state badge (Live / Inactive), filled by summary.js -->
+                <span id="period-state" class="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-semibold text-white">
+                  <span class="h-1.5 w-1.5 rounded-full bg-white/60"></span>
                   Loading
                 </span>
+                <span class="text-xs font-medium text-white/70"><?= $e($departmentLabel) ?> department</span>
+              </div>
+
+              <p class="mt-4 text-sm font-medium text-white/80">Evaluation Monitoring</p>
+              <h1 id="hero-title" class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
+                <?= $e($departmentLabel) ?> Participation
+              </h1>
+              <p class="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+                See who has finished, who is still evaluating and who hasn't started yet during the active evaluation period.
+              </p>
+
+              <div class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <i class="far fa-calendar text-xs text-white/70" aria-hidden="true"></i>
+                <span id="period-year" class="font-semibold"><span class="inline-block h-3 w-20 animate-pulse rounded bg-white/15 align-middle"></span></span>
+                <span class="text-white/40" aria-hidden="true">/</span>
+                <span id="period-semester" class="font-semibold"><span class="inline-block h-3 w-16 animate-pulse rounded bg-white/15 align-middle"></span></span>
+              </div>
+
+              <div class="mt-5 flex flex-wrap items-center gap-2">
+                <?php if ($canNotify): ?>
+                  <button type="button" id="notify-all" disabled
+                    class="hero-btn inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f] motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white">
+                    <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
+                    <span data-label>Notify All</span>
+                  </button>
+                <?php endif; ?>
+                <!-- Live indicator, filled by index.js -->
+                <div id="live-indicator" class="hero-btn-ghost inline-flex h-10 items-center gap-2 rounded-xl bg-white/10 px-3.5 text-xs text-white/80 ring-1 ring-white/25" title="Monitoring updates automatically">
+                  <span class="relative flex h-2 w-2">
+                    <span data-live-ping class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span>
+                    <span data-live-dot class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                  </span>
+                  <span data-live-label class="font-semibold text-white">Live</span>
+                  <span class="text-white/40" aria-hidden="true">·</span>
+                  <span>Updated <span id="last-updated" class="font-medium tabular-nums text-white">—</span></span>
+                </div>
               </div>
             </div>
 
-            <div class="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center xl:self-center">
-              <div id="live-indicator" class="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-xs text-slate-500 shadow-sm sm:mr-1" title="Monitoring updates automatically">
-                <span class="relative flex h-2 w-2">
-                  <span data-live-ping class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping"></span>
-                  <span data-live-dot class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
-                </span>
-                <span data-live-label class="font-semibold text-slate-700">Live</span>
-                <span class="text-slate-300" aria-hidden="true">·</span>
-                <span>Updated <span id="last-updated" class="font-medium tabular-nums text-slate-600">—</span></span>
+            <!-- Right: completion progress, filled by summary.js renderBanner() -->
+            <div class="w-full lg:w-80">
+              <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Completed evaluations</p>
+              <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                <div class="flex items-end justify-between gap-3">
+                  <p id="hero-done-rate" class="text-4xl font-extrabold leading-none tracking-tight tabular-nums xl:text-5xl">—</p>
+                  <p class="text-right text-xs text-white/75">
+                    <span id="hero-done" class="font-semibold tabular-nums text-white">0</span>
+                    of <span id="hero-eligible" class="tabular-nums">0</span> students
+                  </p>
+                </div>
+                <div class="hero-track mt-4 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Students who completed every evaluation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hero-done-track">
+                  <div id="hero-done-bar" class="h-full w-0 rounded-full bg-white transition-[width] duration-700 ease-out"></div>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                  <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                    <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">In progress</p>
+                    <p id="hero-incomplete" class="mt-0.5 text-lg font-bold tabular-nums">0</p>
+                  </div>
+                  <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                    <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Not started</p>
+                    <p id="hero-unresponsive" class="mt-0.5 text-lg font-bold tabular-nums">0</p>
+                  </div>
+                </div>
               </div>
-              <?php if ($canNotify): ?>
-                <button type="button" id="notify-all" disabled
-                  class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-[#7230FF] to-[#6010FF] px-4 text-sm font-semibold text-white shadow-md shadow-[#6010FF]/25 transition duration-200 hover:shadow-lg hover:shadow-[#6010FF]/30 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6010FF] focus-visible:ring-offset-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:brightness-100 sm:w-auto">
-                  <i class="fas fa-paper-plane text-xs" aria-hidden="true"></i>
-                  <span data-label>Notify All</span>
-                </button>
-              <?php endif; ?>
             </div>
           </div>
         </header>

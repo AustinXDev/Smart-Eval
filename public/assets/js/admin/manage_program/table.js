@@ -310,8 +310,36 @@ export async function loadProgramCard() {
     countUp("total-inactive", inactive);
     setText("total-active-share", percent(active, total));
     setText("total-inactive-share", percent(inactive, total));
+    renderBanner(total, active, inactive);
   } catch (error) {
     console.error("Error loading program counts:", error);
     ["total-programs", "total-active", "total-inactive"].forEach((id) => setText(id, "—"));
+    setText("hero-chip-text", "Status unavailable");
   }
+}
+
+// Page banner: share of programs that are active (listed in student forms).
+function renderBanner(total, active, inactive) {
+  const rate = total > 0 ? Math.round((active / total) * 100) : 0;
+  setText("hero-rate", total > 0 ? `${rate}%` : "—");
+  setText("hero-rate-active", String(active));
+  setText("hero-rate-total", String(total));
+  setText("hero-count-active", String(active));
+  setText("hero-count-inactive", String(inactive));
+
+  const bar = document.getElementById("hero-rate-bar");
+  if (bar) bar.style.width = `${rate}%`;
+  document.getElementById("hero-rate-track")?.setAttribute("aria-valuenow", String(rate));
+
+  setText(
+    "hero-chip-text",
+    total === 0
+      ? "No programs yet"
+      : inactive > 0
+        ? `${inactive} inactive program${inactive === 1 ? "" : "s"} hidden from student forms`
+        : "All programs available in student forms",
+  );
+  const dot = document.getElementById("hero-chip-dot");
+  if (dot)
+    dot.className = `relative inline-flex h-2 w-2 rounded-full ${total > 0 && inactive === 0 ? "bg-emerald-400" : inactive > 0 ? "bg-amber-300" : "bg-white/60"}`;
 }

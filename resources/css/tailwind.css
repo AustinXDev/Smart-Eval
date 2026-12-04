@@ -1,0 +1,17 @@
+/*
+ * Tailwind source for the pre-built stylesheet public/assets/css/tailwind.css.
+ *
+ * Build after adding or changing Tailwind classes, then upload the output:
+ *   npm install          (once)
+ *   npm run build:css
+ *
+ * The pre-built file is what older iPhones (iOS < 16.4) need: the in-browser
+ * Tailwind script (assets/includes/head.php) cannot run there, which left
+ * pages unstyled. It also styles the page before any JavaScript runs.
+ */
+@import "tailwindcss";
+
+/* Every place that writes class names: PHP views/partials, JS that builds markup, PHP config (icons, accents). */
+@source "../../views";
+@source "../../public/assets/js";
+@source "../../app";

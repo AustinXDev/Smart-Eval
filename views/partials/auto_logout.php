@@ -5,7 +5,17 @@ $autoLogoutAuthenticated = $autoLogoutRole === 'admin'
 if ($autoLogoutAuthenticated):
     $autoLogoutApi = rtrim($_ENV['APP_API'] ?? '', '/');
     // Settings > Security > Sessions (minutes of inactivity before the 30-second warning ends the session).
-    $autoLogoutIdleMs = \App\Services\Settings\Settings::int($autoLogoutRole === 'admin' ? 'security.admin_idle_minutes' : 'security.student_idle_minutes') * 60000;
+    // Falls back to 2 minutes (the setting's default) if the setting cannot be
+    // read: AutoLogout.init() refuses a 0 timeout, which would switch auto-logout off.
+    $autoLogoutIdleMs = 2 * 60000;
+    try {
+        $autoLogoutMinutes = \App\Services\Settings\Settings::int($autoLogoutRole === 'admin' ? 'security.admin_idle_minutes' : 'security.student_idle_minutes');
+        if ($autoLogoutMinutes > 0) {
+            $autoLogoutIdleMs = $autoLogoutMinutes * 60000;
+        }
+    } catch (\Throwable $autoLogoutError) {
+        error_log('[AUTO LOGOUT] Idle setting unavailable, using 2 minutes: ' . $autoLogoutError->getMessage());
+    }
     ?>
 
 <script type="module">

@@ -38,7 +38,7 @@ $accent = [
 $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slate-100 align-middle"></span>';
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="se-scroll">
 
 <head>
     <meta charset="UTF-8">
@@ -53,7 +53,7 @@ $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slat
     <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 </head>
 
-<body class="bg-slate-50 pb-xl text-slate-800">
+<body class="se-canvas bg-slate-50 pb-xl text-slate-800">
 
     <div class="pb-lg relative mx-auto flex min-h-dvh max-w-screen-2xl">
 
@@ -63,30 +63,71 @@ $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slat
         <main class="min-h-screen w-full min-w-0 px-2 pb-8 pt-20 lg:ml-70 lg:px-10">
             <div class="mx-auto max-w-[1500px] space-y-6">
 
-                <!-- ===== PAGE HEADER ===== -->
-                <header class="overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-[#6010FF]/[0.07] via-white to-white shadow-sm">
-                    <div class="flex flex-col gap-6 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-                        <div class="min-w-0 flex-1">
-                            <nav aria-label="Breadcrumb" class="mb-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                                <a href="<?= BASE_URL ?>dashboard?dept=college" class="font-medium transition hover:text-[#6010FF]">Dashboard</a>
-                                <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-                                <span class="font-medium">Data Management</span>
-                                <i class="fas fa-chevron-right text-[9px] text-slate-300" aria-hidden="true"></i>
-                                <span aria-current="page" class="rounded-md bg-[#6010FF]/10 px-2 py-0.5 font-semibold text-[#6010FF]">Archive Management</span>
-                            </nav>
+                <!-- ===== PAGE HEADER (banner) ===== -->
+                <header id="hero" aria-labelledby="hero-title"
+                    class="relative isolate overflow-hidden rounded-2xl bg-[#2b2170] text-white shadow-sm">
+                    <img src="<?= BASE_URL ?>assets/images/school-img.jpeg" alt="" aria-hidden="true" loading="lazy" decoding="async"
+                        class="hero-photo absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-40">
+                    <div class="hero-tint absolute inset-0 -z-10 bg-gradient-to-r from-[#24185f] via-[#3b2a8f]/90 to-[#4c3bb0]/75" aria-hidden="true"></div>
+                    <div class="hero-glow pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-400/20 blur-3xl" aria-hidden="true"></div>
 
-                            <div class="space-y-1.5">
-                                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Archive Management</h1>
-                                <p class="max-w-2xl text-sm leading-relaxed text-slate-500">
-                                    Manage archived evaluation records, backup recovery, and recovery activity.
-                                </p>
+                    <div class="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-10">
+
+                        <!-- Left: health, title, actions -->
+                        <div class="min-w-0">
+                            <!-- Archive health chip, filled by overview.js renderBanner() -->
+                            <span class="hero-chip inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20 backdrop-blur-sm">
+                                <span id="hero-chip-dot" class="h-2 w-2 rounded-full bg-white/60" aria-hidden="true"></span>
+                                <span id="hero-chip-text">Checking archive status…</span>
+                            </span>
+
+                            <p class="mt-4 text-sm font-medium text-white/80">Data Management</p>
+                            <h1 id="hero-title" class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl xl:text-5xl">
+                                Archive Management
+                            </h1>
+                            <p class="mt-2 max-w-xl text-sm text-white/80 sm:text-base">
+                                Closed evaluation periods are archived and backed up. Review archived records, restore from a backup and check recovery activity.
+                            </p>
+
+                            <div class="mt-5 flex flex-wrap items-center gap-2">
+                                <button type="button" data-open-tab="recovery"
+                                    class="hero-btn inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#2b2170] transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#3b2a8f] motion-safe:active:scale-[0.98]">
+                                    <i class="fa-solid fa-cloud-arrow-up text-xs" aria-hidden="true"></i>
+                                    Backup Recovery
+                                </button>
+                                <button type="button" id="refresh-archive"
+                                    class="hero-btn-ghost inline-flex h-10 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-safe:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60">
+                                    <i class="fa-solid fa-rotate text-xs" aria-hidden="true"></i>
+                                    Refresh
+                                </button>
                             </div>
                         </div>
 
-                        <div class="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center xl:self-center">
-                            <button type="button" id="refresh-archive" class="<?= $secondaryButton ?>">
-                                <i class="fa-solid fa-rotate text-xs" aria-hidden="true"></i>Refresh
-                            </button>
+                        <!-- Right: backup coverage, filled by overview.js renderBanner() -->
+                        <div class="w-full lg:w-80">
+                            <p class="text-xs font-semibold uppercase tracking-wider text-white/75">Verified backups</p>
+                            <div class="hero-glass mt-2 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur-md sm:p-5">
+                                <div class="flex items-end justify-between gap-3">
+                                    <p id="hero-rate" class="text-4xl font-extrabold leading-none tracking-tight tabular-nums xl:text-5xl">—</p>
+                                    <p class="text-right text-xs text-white/75">
+                                        <span id="hero-verified" class="font-semibold tabular-nums text-white">0</span>
+                                        of <span id="hero-periods" class="tabular-nums">0</span> archived periods
+                                    </p>
+                                </div>
+                                <div id="hero-track" class="hero-track mt-4 h-2 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-label="Archived periods with a verified backup" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                    <div id="hero-bar" class="h-full w-0 rounded-full bg-white transition-[width] duration-700 ease-out"></div>
+                                </div>
+                                <div class="mt-4 grid grid-cols-2 gap-2">
+                                    <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                                        <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Issues</p>
+                                        <p id="hero-issues" class="mt-0.5 text-lg font-bold tabular-nums">0</p>
+                                    </div>
+                                    <div class="hero-tile rounded-xl bg-white/10 px-3 py-2.5">
+                                        <p class="text-[10px] font-medium uppercase tracking-wide text-white/70">Recoveries</p>
+                                        <p id="hero-recoveries" class="mt-0.5 text-lg font-bold tabular-nums">0</p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </header>
@@ -223,7 +264,7 @@ $skeleton = '<span class="inline-block h-8 w-16 animate-pulse rounded-md bg-slat
                                     <input id="backup-file" name="backup" type="file" accept=".enc" required aria-describedby="backup-file-help"
                                         class="mt-2 block w-full cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-sm text-slate-600 transition hover:border-[#6010FF]/40 focus:border-[#6010FF] focus:outline-none focus:ring-2 focus:ring-[#6010FF]/15 file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-[#6010FF]/10 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-[#6010FF]">
 
-                                    <p id="backup-file-help" class="mt-2 text-xs text-slate-500">Choose a .json.enc file, up to 2 MiB. Temporary files are removed after validation.</p>
+                                    <p id="backup-file-help" class="mt-2 text-xs text-slate-500">Choose a .json.enc file, up to 2 MiB. For a Google Drive "Archive Backup" ZIP, open it with 7-Zip or WinRAR (backup ZIP password) and choose the "Data Backup.json.enc" file inside. Temporary files are removed after validation.</p>
 
                                     <button id="validate-backup" type="submit" class="<?= $primaryButton ?> mt-4 disabled:cursor-wait">
                                         <i class="fa-solid fa-shield-halved text-xs" aria-hidden="true"></i>Validate &amp; Preview

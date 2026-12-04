@@ -54,6 +54,7 @@ class DashboardService
         if (!$period || (int) ($period['is_closed'] ?? 0) === 1) {
             return [
                 'period' => null,
+                'schedule' => $this->schedule($department),
                 'cards' => [
                     'students_total' => $students,
                     'teachers_total' => $teachers,
@@ -76,7 +77,13 @@ class DashboardService
                 'semester' => (string) $period['semester'],
                 'start_date' => (string) $period['start_date'],
                 'end_date' => (string) $period['end_date'],
+                // ISO 8601 with the server offset (+08:00) for the countdown,
+                // so it is right whatever time zone the browser is in.
+                'start_iso' => $this->iso((string) $period['start_date']),
+                'end_iso' => $this->iso((string) $period['end_date']),
+                'is_forced' => (int) ($period['is_forced'] ?? 0) === 1,
             ],
+            'schedule' => null,
             'cards' => [
                 'students_total' => $students,
                 'teachers_total' => $teachers,
@@ -91,6 +98,44 @@ class DashboardService
     }
 
     /** Same counts and rules as the Evaluation Monitoring page. */
+    /**
+     * When no period is active: the next scheduled period (for the "starts
+     * in" countdown) and the last closed one (for "last evaluation ended").
+     */
+    private function schedule(string $department): array
+    {
+        $upcoming = $this->evaluationRepo->findClosestUpcomingPeriod($department, date('Y-m-d H:i:s'));
+        if ($upcoming && $upcoming->isClosed()) {
+            $upcoming = null;
+        }
+
+        $last = $this->evaluationRepo->getLatestClosedPeriod($department);
+
+        return [
+            'upcoming' => $upcoming ? [
+                'academic_year' => $upcoming->getPeriodName(),
+                'semester' => $upcoming->getSemester(),
+                'start_iso' => $this->iso($upcoming->getStartDate()),
+                'end_iso' => $this->iso($upcoming->getEndDate()),
+            ] : null,
+            'last' => $last ? [
+                'academic_year' => (string) $last['academic_year'],
+                'semester' => (string) $last['semester'],
+                'start_iso' => $this->iso((string) $last['start_date']),
+                'end_iso' => $this->iso((string) $last['end_date']),
+            ] : null,
+        ];
+    }
+
+    private function iso(string $dateTime): ?string
+    {
+        try {
+            return (new DateTimeImmutable($dateTime))->format(DATE_ATOM);
+        } catch (\Exception) {
+            return null;
+        }
+    }
+
     private function participation(int $periodId, string $department): array
     {
         $s = $this->monitoringRepo->getSummary($periodId, $department);

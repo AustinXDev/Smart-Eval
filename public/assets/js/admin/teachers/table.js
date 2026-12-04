@@ -464,4 +464,19 @@ function renderCounts(counts) {
   countUp("total-inactive", inactive);
   setText("total-active-share", percent(active, total));
   setText("total-inactive-share", percent(inactive, total));
+  renderBanner(total, active, inactive);
+}
+
+// Page banner: share of teachers available (active) for evaluation.
+function renderBanner(total, active, inactive) {
+  const rate = total > 0 ? Math.round((active / total) * 100) : 0;
+  setText("hero-rate", total > 0 ? `${rate}%` : "—");
+  setText("hero-rate-active", String(active));
+  setText("hero-rate-total", String(total));
+  setText("hero-count-active", String(active));
+  setText("hero-count-inactive", String(inactive));
+
+  const bar = document.getElementById("hero-rate-bar");
+  if (bar) bar.style.width = `${rate}%`;
+  document.getElementById("hero-rate-track")?.setAttribute("aria-valuenow", String(rate));
 }

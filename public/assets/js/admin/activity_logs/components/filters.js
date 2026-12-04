@@ -57,6 +57,15 @@ export function initFilters(reload) {
     if (event.target.closest("[data-clear-filters]")) resetAll();
   });
 
+  // Banner "Today's activity": limit From/To to today (school time zone).
+  document.getElementById("hero-today")?.addEventListener("click", () => {
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+    el.from().value = today;
+    el.to().value = today;
+    reload();
+    el.panel()?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
   // Refresh keeps the current page.
   el.refresh().addEventListener("click", () => reload(false));
 }

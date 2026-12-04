@@ -429,32 +429,118 @@ body {
   animation: slideUp 0.5s ease-out;
 }
 
-/* Modern Custom Scrollbar */
-.custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: #c4b5fd transparent;
+/* ============================================================
+   WARM CANVAS: <body class="se-canvas">
+   Light mode only. The page and top bar share a warm grey; the sidebar is a
+   warm off-white between the white cards and the page grey, with a soft
+   warm border. Dark mode keeps dark.css.
+   Colours:  page #f4f4f2 · sidebar #fafaf9 · borders #e7e7e3
+============================================================ */
+
+html:not([data-theme="dark"]) body.se-canvas {
+  background-color: #f4f4f2;
 }
 
-/* Chrome, Edge, Safari */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 8px;
+html:not([data-theme="dark"]) body.se-canvas aside[aria-label="Administrator sidebar"] {
+  background-color: #fafaf9;
+  border-right-color: #e7e7e3;
 }
 
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
+html:not([data-theme="dark"]) body.se-canvas > div > header {
+  background-color: rgb(244 244 242 / 0.92);
+  border-bottom-color: #e7e7e3;
+}
+
+/* ============================================================
+   SHARED SCROLLBAR: .se-scroll
+   Add the one class to any section that scrolls, including <html> for the
+   page itself. It gives a slim, rounded, neutral grey scrollbar that
+   darkens on hover and while dragging, with a dark-mode version.
+
+     <html class="se-scroll">                                   page
+     <nav class="se-scroll overflow-y-auto">                    sidebar
+     <div class="se-scroll max-h-[70vh] overflow-y-auto">       modal body
+     <div class="se-scroll overflow-x-auto">                    table
+
+   The class only styles the scrollbar; the element still needs its own
+   overflow (overflow-y-auto, overflow-x-auto, ...) and a height limit.
+
+   Optional per-section tweaks via variables, e.g.
+     style="--se-scroll-size: 8px"                       thinner
+     style="--se-scroll-thumb: rgb(124 58 237 / 0.35)"   another colour
+
+   Chrome, Edge and Safari use the ::-webkit-scrollbar rules (rounded pill
+   with a gap). Firefox gets its thin scrollbar in the same colours. The
+   standard properties are limited to Firefox because Chrome 121+ ignores
+   the webkit rules once they are set.
+   DataTables scroll areas (.se-datatable > .dt-scroll) get it automatically.
+============================================================ */
+
+.se-scroll,
+.se-datatable > .dt-scroll {
+  --se-scroll-size: 10px;
+  --se-scroll-track: transparent;
+  --se-scroll-thumb: rgb(28 25 23 / 0.2);
+  --se-scroll-thumb-hover: rgb(28 25 23 / 0.34);
+  --se-scroll-thumb-active: rgb(28 25 23 / 0.48);
+}
+
+html[data-theme="dark"] .se-scroll,
+html[data-theme="dark"].se-scroll,
+html[data-theme="dark"] .se-datatable > .dt-scroll {
+  --se-scroll-thumb: rgb(255 255 255 / 0.18);
+  --se-scroll-thumb-hover: rgb(255 255 255 / 0.32);
+  --se-scroll-thumb-active: rgb(255 255 255 / 0.45);
+}
+
+/* Scrolling inside a section stops at its edge instead of moving the page. */
+.se-scroll:not(html) {
+  overscroll-behavior: contain;
+}
+
+/* ---------- Chrome, Edge, Safari ---------- */
+
+.se-scroll::-webkit-scrollbar,
+.se-datatable > .dt-scroll::-webkit-scrollbar {
+  width: var(--se-scroll-size);
+  height: var(--se-scroll-size);
+}
+
+.se-scroll::-webkit-scrollbar-track,
+.se-scroll::-webkit-scrollbar-corner,
+.se-datatable > .dt-scroll::-webkit-scrollbar-track,
+.se-datatable > .dt-scroll::-webkit-scrollbar-corner {
+  background-color: var(--se-scroll-track);
+}
+
+.se-scroll::-webkit-scrollbar-thumb,
+.se-datatable > .dt-scroll::-webkit-scrollbar-thumb {
+  min-width: 40px;
+  min-height: 40px;
+  border: 3px solid transparent;
   border-radius: 999px;
+  background-color: var(--se-scroll-thumb);
+  background-clip: padding-box;
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #c4b5fd;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+.se-scroll::-webkit-scrollbar-thumb:hover,
+.se-datatable > .dt-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--se-scroll-thumb-hover);
 }
 
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #8b5cf6;
-  background-clip: content-box;
+.se-scroll::-webkit-scrollbar-thumb:active,
+.se-datatable > .dt-scroll::-webkit-scrollbar-thumb:active {
+  background-color: var(--se-scroll-thumb-active);
+}
+
+/* ---------- Firefox ---------- */
+
+@supports not selector(::-webkit-scrollbar) {
+  .se-scroll,
+  .se-datatable > .dt-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--se-scroll-thumb) var(--se-scroll-track);
+  }
 }
 
 /* =========================================
@@ -538,7 +624,13 @@ body {
   position: relative;
   width: 100%;
   min-width: 0;
-  font-family: "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    "Roboto",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -549,31 +641,22 @@ body {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  /* Scrollbar look comes from SHARED SCROLLBAR (.se-scroll) above. */
 
   /* Edge shadows show that more columns are off screen; they disappear at each end. */
   background:
-    linear-gradient(to right, #ffffff 30%, rgba(255, 255, 255, 0)) left center / 40px 100% no-repeat local,
-    linear-gradient(to left, #ffffff 30%, rgba(255, 255, 255, 0)) right center / 40px 100% no-repeat local,
-    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.12), transparent) left center / 12px 100% no-repeat scroll,
-    radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.12), transparent) right center / 12px 100% no-repeat scroll;
-}
-
-.se-datatable > .dt-scroll::-webkit-scrollbar {
-  height: 8px;
-}
-
-.se-datatable > .dt-scroll::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: #cbd5e1;
-  background-clip: content-box;
-}
-
-.se-datatable > .dt-scroll::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-  background-clip: content-box;
+    linear-gradient(to right, #ffffff 30%, rgba(255, 255, 255, 0)) left center /
+      40px 100% no-repeat local,
+    linear-gradient(to left, #ffffff 30%, rgba(255, 255, 255, 0)) right center /
+      40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.12), transparent)
+      left center / 12px 100% no-repeat scroll,
+    radial-gradient(
+        farthest-side at 100% 50%,
+        rgba(15, 23, 42, 0.12),
+        transparent
+      )
+      right center / 12px 100% no-repeat scroll;
 }
 
 .se-datatable > .dt-scroll:focus-visible {
@@ -770,22 +853,31 @@ body {
   text-shadow: none !important;
   cursor: pointer;
   user-select: none;
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
-.dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button:hover:not(.current):not(.disabled) {
+.dataTables_wrapper.se-datatable
+  .dataTables_paginate
+  .paginate_button:hover:not(.current):not(.disabled) {
   border-color: #ddd6fe !important;
   background: #f5f3ff !important;
   color: #7c3aed !important;
 }
 
-.dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button:focus-visible {
+.dataTables_wrapper.se-datatable
+  .dataTables_paginate
+  .paginate_button:focus-visible {
   outline: 2px solid #7c3aed;
   outline-offset: 2px;
 }
 
 .dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button.current,
-.dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button.current:hover {
+.dataTables_wrapper.se-datatable
+  .dataTables_paginate
+  .paginate_button.current:hover {
   border-color: #7c3aed !important;
   background: #7c3aed !important;
   color: #ffffff !important;
@@ -794,7 +886,9 @@ body {
 }
 
 .dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button.disabled,
-.dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button.disabled:hover {
+.dataTables_wrapper.se-datatable
+  .dataTables_paginate
+  .paginate_button.disabled:hover {
   border-color: #f1f5f9 !important;
   background: #f8fafc !important;
   color: #cbd5e1 !important;
@@ -845,8 +939,16 @@ body {
   }
 
   /* Previous / Next become icon-only; the label stays for screen readers. */
-  .dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button.previous > span > span,
-  .dataTables_wrapper.se-datatable .dataTables_paginate .paginate_button.next > span > span {
+  .dataTables_wrapper.se-datatable
+    .dataTables_paginate
+    .paginate_button.previous
+    > span
+    > span,
+  .dataTables_wrapper.se-datatable
+    .dataTables_paginate
+    .paginate_button.next
+    > span
+    > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -871,8 +973,12 @@ body {
   opacity: 0;
   transform: translateY(12px) scale(0.96);
   pointer-events: none;
-  transition: opacity 180ms ease-out, transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    filter 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition:
+    opacity 180ms ease-out,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
 }
 
 .fab-group.fab-visible .fab-button {
@@ -921,7 +1027,13 @@ body {
   justify-content: center;
   padding: 16px;
   background: rgba(15, 23, 42, 0.45);
-  font-family: "Roboto", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    "Roboto",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -948,10 +1060,18 @@ body {
   animation: se-modal-in 180ms ease-out;
 }
 
-.se-modal__panel--sm { max-width: 420px; }
-.se-modal__panel--md { max-width: 560px; }
-.se-modal__panel--lg { max-width: 720px; }
-.se-modal__panel--xl { max-width: 960px; }
+.se-modal__panel--sm {
+  max-width: 420px;
+}
+.se-modal__panel--md {
+  max-width: 560px;
+}
+.se-modal__panel--lg {
+  max-width: 720px;
+}
+.se-modal__panel--xl {
+  max-width: 960px;
+}
 
 @keyframes se-modal-in {
   from {
@@ -1151,7 +1271,9 @@ body {
   font: inherit;
   font-size: 13px;
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .se-textarea {
@@ -1245,7 +1367,10 @@ body {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
 }
 
 .se-btn:focus-visible,
@@ -1262,13 +1387,20 @@ body {
 .se-btn--primary {
   background: linear-gradient(to bottom, #7230ff, #6010ff);
   color: #ffffff;
-  box-shadow: 0 4px 6px -1px rgba(96, 16, 255, 0.25), 0 2px 4px -2px rgba(96, 16, 255, 0.25);
-  transition: filter 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+  box-shadow:
+    0 4px 6px -1px rgba(96, 16, 255, 0.25),
+    0 2px 4px -2px rgba(96, 16, 255, 0.25);
+  transition:
+    filter 150ms ease,
+    box-shadow 150ms ease,
+    transform 150ms ease;
 }
 
 .se-btn--primary:hover:not(:disabled) {
   filter: brightness(1.1);
-  box-shadow: 0 10px 15px -3px rgba(96, 16, 255, 0.3), 0 4px 6px -4px rgba(96, 16, 255, 0.3);
+  box-shadow:
+    0 10px 15px -3px rgba(96, 16, 255, 0.3),
+    0 4px 6px -4px rgba(96, 16, 255, 0.3);
 }
 
 .se-btn--primary:active:not(:disabled) {
@@ -1445,7 +1577,10 @@ body {
   color: #334155;
   font-size: 13px;
   font-weight: 500;
-  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 }
 
 /* The round indicator on the right. */
@@ -1623,27 +1758,61 @@ main.lg\:ml-70 fieldset.border.rounded-3xl:hover {
 html:not([data-theme="dark"]) main.lg\:ml-70 div.border.rounded-xl:not(:hover),
 html:not([data-theme="dark"]) main.lg\:ml-70 div.border.rounded-2xl:not(:hover),
 html:not([data-theme="dark"]) main.lg\:ml-70 div.border.rounded-3xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 section.border.rounded-xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 section.border.rounded-2xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 section.border.rounded-3xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 article.border.rounded-xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 article.border.rounded-2xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 article.border.rounded-3xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 header.border.rounded-xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 header.border.rounded-2xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 header.border.rounded-3xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 aside.border.rounded-xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 aside.border.rounded-2xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 aside.border.rounded-3xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  section.border.rounded-xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  section.border.rounded-2xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  section.border.rounded-3xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  article.border.rounded-xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  article.border.rounded-2xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  article.border.rounded-3xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  header.border.rounded-xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  header.border.rounded-2xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  header.border.rounded-3xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  aside.border.rounded-xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  aside.border.rounded-2xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  aside.border.rounded-3xl:not(:hover),
 html:not([data-theme="dark"]) main.lg\:ml-70 li.border.rounded-xl:not(:hover),
 html:not([data-theme="dark"]) main.lg\:ml-70 li.border.rounded-2xl:not(:hover),
 html:not([data-theme="dark"]) main.lg\:ml-70 li.border.rounded-3xl:not(:hover),
 html:not([data-theme="dark"]) main.lg\:ml-70 form.border.rounded-xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 form.border.rounded-2xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 form.border.rounded-3xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 fieldset.border.rounded-xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 fieldset.border.rounded-2xl:not(:hover),
-html:not([data-theme="dark"]) main.lg\:ml-70 fieldset.border.rounded-3xl:not(:hover) {
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  form.border.rounded-2xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  form.border.rounded-3xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  fieldset.border.rounded-xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  fieldset.border.rounded-2xl:not(:hover),
+html:not([data-theme="dark"])
+  main.lg\:ml-70
+  fieldset.border.rounded-3xl:not(:hover) {
   border-color: #e2e8f0;
 }
 
@@ -1653,7 +1822,9 @@ html:not([data-theme="dark"]) main.lg\:ml-70 fieldset.border.rounded-3xl:not(:ho
    sideways. 16px on iOS only; other devices keep the compact sizes.
 ------------------------------------------------------------------ */
 @supports (-webkit-touch-callout: none) {
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+      [type="file"]
+    ),
   select,
   textarea {
     font-size: 16px;

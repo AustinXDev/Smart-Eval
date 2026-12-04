@@ -384,6 +384,45 @@ function renderCard(key, period) {
   }
 }
 
+// Page banner: how many departments are evaluating, and each one's
+// student completion. Uses the same active-period data as the cards.
+function renderBanner(byDept) {
+  const keys = ["college", "shs"];
+  const running = keys.filter((key) => byDept[key]).length;
+
+  setText("hero-running", String(running));
+  setText(
+    "hero-chip-text",
+    running === 0
+      ? "No evaluation running"
+      : running === keys.length
+        ? "Evaluations running in both departments"
+        : `${running} evaluation running`,
+  );
+  const chipDot = document.getElementById("hero-chip-dot");
+  if (chipDot)
+    chipDot.className = `relative inline-flex h-2 w-2 rounded-full ${running ? "bg-emerald-400" : "bg-white/60"}`;
+  document.getElementById("hero-chip-ping")?.classList.toggle("hidden", running === 0);
+
+  keys.forEach((key) => {
+    const period = byDept[key];
+    const dot = document.getElementById(`hero-${key}-dot`);
+    if (dot)
+      dot.className = `h-2 w-2 shrink-0 rounded-full ${period ? "bg-emerald-400" : "bg-white/40"}`;
+
+    if (!period) {
+      setText(`hero-${key}-state`, "Not running");
+      setText(`hero-${key}-rate`, "—");
+      return;
+    }
+
+    const total = Number(period.total_students) || 0;
+    const finished = Number(period.total_finished) || 0;
+    setText(`hero-${key}-state`, period.semester ?? "Running");
+    setText(`hero-${key}-rate`, total > 0 ? `${Math.round((finished / total) * 100)}% done` : "—");
+  });
+}
+
 export async function loadPeriodCard(activeData = []) {
   try {
     const byDept = { college: null, shs: null };
@@ -394,6 +433,7 @@ export async function loadPeriodCard(activeData = []) {
 
     renderCard("college", byDept.college);
     renderCard("shs", byDept.shs);
+    renderBanner(byDept);
   } catch (error) {
     console.error(error);
   }
@@ -416,7 +456,11 @@ export async function loadDashboard({
           setText(`${key}Year`, "—");
           setText(`${key}Sem`, "—");
           setText(`${key}ProgressText`, "—");
+          setText(`hero-${key}-state`, "Unavailable");
+          setText(`hero-${key}-rate`, "—");
         });
+        setText("hero-chip-text", "Status unavailable");
+        setText("hero-running", "—");
       }
     })(),
   ]);

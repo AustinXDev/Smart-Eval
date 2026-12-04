@@ -362,6 +362,20 @@ function setText(id, value) {
 const percent = (part, whole) =>
   whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "";
 
+// Page banner: share of students who are active (can sign in and evaluate).
+function renderBanner(total, active, inactive) {
+  const rate = total > 0 ? Math.round((active / total) * 100) : 0;
+  setText("hero-rate", total > 0 ? `${rate}%` : "—");
+  setText("hero-rate-active", String(active));
+  setText("hero-rate-total", String(total));
+  setText("hero-count-active", String(active));
+  setText("hero-count-inactive", String(inactive));
+
+  const bar = document.getElementById("hero-rate-bar");
+  if (bar) bar.style.width = `${rate}%`;
+  document.getElementById("hero-rate-track")?.setAttribute("aria-valuenow", String(rate));
+}
+
 export async function loadStudentCard() {
   try {
     const data = await getStudentsByDepartment(department, { counts_only: 1 });
@@ -380,6 +394,7 @@ export async function loadStudentCard() {
     countUp("total-inactive", inactive);
     setText("total-active-share", percent(active, total));
     setText("total-inactive-share", percent(inactive, total));
+    renderBanner(total, active, inactive);
 
     // Year level cards: share of active students (the directory's scope).
     const years = Array.isArray(data.year_levels) ? data.year_levels : [];
