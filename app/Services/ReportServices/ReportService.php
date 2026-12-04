@@ -84,9 +84,18 @@ final class ReportService
             . DIRECTORY_SEPARATOR
             . 'footer.php';
 
+        $footerPeriod = $data['period'] ?? [];
+        $footerDept = strtolower((string) ($footerPeriod['target_dept'] ?? $department));
+
         $registerEvaluationFooter(
             $canvas,
-            date('F j, Y \a\t h:i A')
+            date('F j, Y \a\t h:i A'),
+            trim(
+                ($footerDept === 'shs' ? 'SHS' : ucfirst($footerDept))
+                . ' · A.Y. ' . ($footerPeriod['academic_year'] ?? '')
+                . ' · ' . ($footerPeriod['semester'] ?? ''),
+                ' ·'
+            )
         );
 
 

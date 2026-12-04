@@ -1,88 +1,57 @@
 <?php
 
-use App\helpers\ReportTheme;
-use App\helpers\ReportViewHelpers;
+use App\helpers\ReportViewHelpers as V;
+
+/* Participation by year level (part of section 1). */
+
+$yearRows = $data['year_participation'] ?? [];
+
+$yearLabel = static function ($level) use ($department): string {
+    $level = trim((string) $level);
+    if ($level !== '' && ctype_digit($level)) {
+        return ($department === 'shs' ? 'Grade ' : 'Year ') . $level;
+    }
+    return $level !== '' ? $level : '—';
+};
 
 ?>
+<div class="keep">
+    <div class="subhead">By year level</div>
 
-<span class="section-title">
-    <?= ReportViewHelpers::sectionAccent() ?>
-    Year Level Participation
-</span>
-
-<div class="table-wrap">
-
-    <table>
-
+    <table class="data">
         <thead>
             <tr>
-                <th>Year Level</th>
-                <th class="center">Finished</th>
-                <th class="center">Not Finished</th>
-                <th class="center">Completion Rate</th>
+                <th style="width:24%;">Year level</th>
+                <th class="center" style="width:14%;">Finished</th>
+                <th class="center" style="width:16%;">Not finished</th>
+                <th style="width:46%;">Completion</th>
             </tr>
         </thead>
-
         <tbody>
-
-        <?php foreach (
-            $data['year_participation'] ?? [] as $item
-        ): ?>
-
-            <?php
-
-            $finished = (int) (
-                $item['total_finished'] ?? 0
-            );
-
-            $notFinished = (int) (
-                $item['total_not_finished'] ?? 0
-            );
-
-            $total = $finished + $notFinished;
-
-            $rate = $total > 0
-                ? round(($finished / $total) * 100)
-                : 0;
-
-            ?>
-
-            <tr>
-
-                <td style="font-weight:500;">
-                    <?= ReportViewHelpers::e(
-                        $item['year_level'] ?? ''
-                    ) ?>
-                </td>
-
-                <td
-                    class="center"
-                    style="color:#27500A;font-weight:600;"
-                >
-                    <?= $finished ?>
-                </td>
-
-                <td
-                    class="center"
-                    style="color:#791F1F;"
-                >
-                    <?= $notFinished ?>
-                </td>
-
-                <td class="center">
-                    <?= ReportViewHelpers::scoreBar(
-                        $rate,
-                        100,
-                        80
-                    ) ?>
-                </td>
-
-            </tr>
-
-        <?php endforeach; ?>
-
+            <?php if (!$yearRows): ?>
+                <tr><td colspan="4" class="empty">No year-level data for this period.</td></tr>
+            <?php endif; ?>
+            <?php foreach ($yearRows as $i => $row): ?>
+                <?php
+                $finished = (int) ($row['total_finished'] ?? 0);
+                $notFinished = (int) ($row['total_not_finished'] ?? 0);
+                $total = $finished + $notFinished;
+                $rate = $total > 0 ? ($finished / $total) * 100 : 0;
+                ?>
+                <tr class="<?= $i % 2 ? 'alt' : '' ?>">
+                    <td><strong><?= V::e($yearLabel($row['year_level'] ?? '')) ?></strong></td>
+                    <td class="center" style="color:#11683f;font-weight:bold;"><?= number_format($finished) ?></td>
+                    <td class="center" style="color:#b42318;"><?= number_format($notFinished) ?></td>
+                    <td>
+                        <table>
+                            <tr>
+                                <td style="padding:0;border:none;background:transparent;"><?= $bar($rate, '#4c3bb0') ?></td>
+                                <td style="padding:0 0 0 8pt;border:none;background:transparent;width:30pt;" class="right"><strong><?= round($rate) ?>%</strong></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
         </tbody>
-
     </table>
-
 </div>

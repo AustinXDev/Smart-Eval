@@ -1,95 +1,40 @@
 <?php
 
-use App\helpers\ReportTheme;
-use App\helpers\ReportViewHelpers;
+use App\helpers\ReportViewHelpers as V;
 
-$questionBreakdown = $data['question_breakdown'] ?? [];
+/* 4 · Question performance: highest- and lowest-rated questions side by side. */
 
-$strengths = $questionBreakdown['strengths'] ?? [];
+$breakdown = $data['question_breakdown'] ?? [];
 
-$weaknesses = $questionBreakdown['weaknesses'] ?? [];
+$questionTable = static function (array $questions, string $emptyText, string $color): string {
+    $html = '<table class="data"><thead><tr><th style="width:80%;">Question</th><th class="center" style="width:20%;">Avg.</th></tr></thead><tbody>';
+    if (!$questions) {
+        $html .= '<tr><td colspan="2" class="empty">' . V::e($emptyText) . '</td></tr>';
+    }
+    foreach (array_values($questions) as $i => $question) {
+        $html .= '<tr class="' . ($i % 2 ? 'alt' : '') . '">'
+            . '<td>' . V::e($question['question'] ?? '') . '</td>'
+            . '<td class="center"><strong style="color:' . $color . ';">' . V::number($question['score'] ?? 0) . '</strong></td>'
+            . '</tr>';
+    }
+    return $html . '</tbody></table>';
+};
 
 ?>
+<div class="section keep">
+    <?= $sectionHead(4, 'Question Performance', 'The questions students rated highest and lowest in this period.') ?>
 
-<div class="keep-together">
-
-  <span class="section-title">
-      <?= ReportViewHelpers::sectionAccent() ?>
-      Question Performance
-  </span>
-
-  <!-- Outer 2-Column Table for Dompdf Layout -->
-  <table class="perf-wrapper-table">
-      <tr>
-          <!-- Strengths Column -->
-          <td class="perf-col-cell">
-              <div class="col-label high">
-                  ▲ &nbsp; Top Rated Questions
-              </div>
-              <table class="perf-table">
-                  <thead>
-                      <tr>
-                          <th class="col-question">Question</th>
-                          <th class="col-score center">Avg.</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      <?php if (empty($strengths)): ?>
-                          <tr>
-                              <td colspan="2" class="no-data center">No top questions identified.</td>
-                          </tr>
-                      <?php else: ?>
-                          <?php foreach ($strengths as $question): ?>
-                              <tr>
-                                  <td class="text-left">
-                                      <?= ReportViewHelpers::e($question['question'] ?? '') ?>
-                                  </td>
-                                  <td class="center score-high">
-                                      <?= ReportViewHelpers::number($question['score'] ?? 0) ?>
-                                  </td>
-                              </tr>
-                          <?php endforeach; ?>
-                      <?php endif; ?>
-                  </tbody>
-              </table>
-          </td>
-
-          <!-- Spacer Column -->
-          <td class="perf-col-gap"></td>
-
-          <!-- Weaknesses Column -->
-          <td class="perf-col-cell">
-              <div class="col-label low">
-                  ▼ &nbsp; Needs Improvement
-              </div>
-              <table class="perf-table">
-                  <thead>
-                      <tr>
-                          <th class="col-question">Question</th>
-                          <th class="col-score center">Avg.</th>
-                      </tr>
-                  </thead>
-                  <tbody>
-                      <?php if (empty($weaknesses)): ?>
-                          <tr>
-                              <td colspan="2" class="no-data center">No improvement areas identified.</td>
-                          </tr>
-                      <?php else: ?>
-                          <?php foreach ($weaknesses as $question): ?>
-                              <tr>
-                                  <td class="text-left">
-                                      <?= ReportViewHelpers::e($question['question'] ?? '') ?>
-                                  </td>
-                                  <td class="center score-low">
-                                      <?= ReportViewHelpers::number($question['score'] ?? 0) ?>
-                                  </td>
-                              </tr>
-                          <?php endforeach; ?>
-                      <?php endif; ?>
-                  </tbody>
-              </table>
-          </td>
-      </tr>
-  </table>
-  
+    <table class="cols">
+        <tr>
+            <td>
+                <div class="col-head good"><span class="glyph">&#9650;</span>&nbsp; Top rated</div>
+                <?= $questionTable($breakdown['strengths'] ?? [], 'No top questions identified.', '#11683f') ?>
+            </td>
+            <td class="gap"></td>
+            <td>
+                <div class="col-head bad"><span class="glyph">&#9660;</span>&nbsp; Needs improvement</div>
+                <?= $questionTable($breakdown['weaknesses'] ?? [], 'No improvement areas identified.', '#b42318') ?>
+            </td>
+        </tr>
+    </table>
 </div>

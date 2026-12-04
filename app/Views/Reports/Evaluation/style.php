@@ -1,444 +1,461 @@
 <style>
+/* ================================================================
+   Faculty Evaluation Summary (Dompdf, A4 portrait)
+   Dompdf supports CSS 2.1 only: layout uses tables, not flex/grid.
+   ================================================================ */
 
-* {
+/* Page margins leave room for the footer drawn by sections/footer.php.
+   The cover band uses negative margins to bleed to the page edges. */
+@page {
+    size: A4;
+    margin: 40pt 38pt 56pt 38pt;
+}
+
+/* No "*" reset: Dompdf applies it to the page box too, which wipes the @page margins. */
+body, div, p, span, table, img {
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
+}
+
+/* Arial in Dompdf has no ▲ ▼ glyphs. */
+.glyph {
+    font-family: "DejaVu Sans", sans-serif;
+    font-size: 0.85em;
 }
 
 body {
-    font-family: Arial, sans-serif;
-    font-size: 12px;
-    color: #1A1714;
-    background: #fff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    color: #1f1b2e;
+    background: #ffffff;
 }
 
-.cover-band {
-background: #2D1B69;
-padding: 24px 34px 21px;
-}
-
-.school-name {
-font-size: 13px;
-font-weight: 700;
-color: #fff;
-letter-spacing: 0.2px;
-line-height: 1.3;
-margin-bottom: 4px;
-}
-
-.school-addr {
-font-size: 9px;
-color: #D1CDFA;
-line-height: 1.4;
-}
-
-.report-title {
-font-size: 18px;
-font-weight: 700;
-color: #fff;
-line-height: 1.25;
-margin-top: 17px;
-margin-bottom: 7px;
-}
-
-.report-sub {
-font-size: 9px;
-color: #D1CDFA;
-line-height: 1.5;
-padding-top: 8px;
-border-top: 1px solid #534AB7;
-}
-
-.cover-logo {
-float: right;
-display: block;
-width: 48px;
-height: auto;
-margin: 0 0 10px 18px;
-}
-
-.cover-clearfix {
-clear: both;
-}
-
-.cover-rule {
-height: 3px;
-background: #534AB7;
-}
-
-.body-wrapper {
-    padding: 24px 36px 10px;
-}
-
-.section-title {
-    font-size: 10px;
-    font-weight: 600;
-    color: #3C3489;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin-top: 22px;
-    margin-bottom: 10px;
-    padding-bottom: 6px;
-    border-bottom: 0.5px solid #AFA9EC;
-    display: block;
-}
-
-/* --- Stats Grid --- */
-table.stat-grid {
-    width: 100%;
-    border-collapse: separate;
-    border-spacing: 12px;
-    margin-bottom: 24px;
-}
-
-table.stat-grid td.stat-card {
-    width: 32%;
-    background: #FAFAF8;
-    border: 0.5px solid #AFA9EC;
-    border-radius: 8px;
-    padding: 16px 12px;
-    text-align: center;
-    vertical-align: top;
-}
-
-table.stat-grid td.stat-card.neutral {
-    background: #F5F4FA;
-}
-
-table.stat-grid td.stat-card.hero-card {
-    background: #2D1B69; 
-    border: 0.5px solid #1D1145;
-    border-radius: 8px;
-    padding: 16px 12px;
-    text-align: center;
-    vertical-align: top;
-}
-
-.hero-card .stat-title {
-    color: #AFA9EC;
-    font-size: 12px;
-    font-weight: bold;
-    text-transform: capitalize;
-    margin-bottom: 2px;
-}
-
-.hero-card .score-value {
-    color: #FFFFFF; 
-    font-size: 20px;
-    font-weight: bold;
-    margin: 6px 0;
-    letter-spacing: -0.02em;
-}
-
-.hero-card .stat-sub {
-    color: #D1CDFA;
-    font-size: 10px;
-    font-weight: 500;
-}
-
-/* --- Outer 2-Column Layout Container --- */
-table.perf-wrapper-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    margin-bottom: 24px;
-}
-
-table.perf-wrapper-table > tbody > tr > td {
-    border: none;
-    padding: 0;
-    vertical-align: top;
-}
-
-td.perf-col-cell {
-    width: 48.5%;
-}
-
-td.perf-col-gap {
-    width: 3%; 
-}
-
-/* --- Section Labels --- */
-.col-label {
-    font-size: 9px;
-    font-weight: bold;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 6px 10px;
-    border-radius: 6px 6px 0 0;
-    border: 0.5px solid #AFA9EC;
-    border-bottom: none;
-}
-
-.col-label.high {
-    background: #EAF3E6;
-    color: #27500A;
-}
-
-.col-label.low {
-    background: #FCE8E8;
-    color: #791F1F;
-}
-
-/* --- Performance Tables --- */
-table.perf-table {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    border: 0.5px solid #AFA9EC;
-    border-radius: 0 0 6px 6px;
-}
-
-table.perf-table thead {
-    display: table-header-group;
-}
-
-/* OPTIMIZATION: Allowed rows to break naturally to prevent Dompdf engine freezes */
-table.perf-table tr {
-    page-break-inside: auto; 
-}
-
-table.perf-table th {
-    background: #2D1B69;
-    color: #AFA9EC;
-    font-size: 9px;
-    font-weight: 600;
-    text-transform: uppercase;
-    padding: 6px 8px;
-    border: none;
-}
-
-table.perf-table td {
-    padding: 7px 8px;
-    font-size: 10px;
-    line-height: 1.3;
-    color: #1A1714;
-    border-bottom: 0.5px solid #EEECE7;
-    vertical-align: middle;
-}
-
-table.perf-table tr:last-child td {
-    border-bottom: none;
-}
-
-table.perf-table tr:nth-child(even) td {
-    background: #FAFAF8;
-}
-
-/* Column Width Adjustments */
-.col-question {
-    width: 78%;
-    text-align: left;
-}
-
-.col-score {
-    width: 22%;
-}
-
-.text-left {
-    text-align: left;
-}
-
-.center {
-    text-align: center;
-}
-
-.score-high {
-    font-weight: bold;
-    color: #27500A;
-}
-
-.score-low {
-    font-weight: bold;
-    color: #791F1F;
-}
-
-.no-data {
-    color: #6B6B60;
-    font-style: italic;
-    padding: 12px 8px;
-}
-
-.keep-together {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-}
-
-.section-title {
-    page-break-after: avoid !important;
-    break-after: avoid !important;
-}
-
-/* --- Global Tables --- */
 table {
     width: 100%;
     border-collapse: collapse;
-    table-layout: fixed; /* OPTIMIZATION: Speeds up table dimension calculation */
 }
 
 thead {
     display: table-header-group;
 }
 
-/* OPTIMIZATION: Changed from 'avoid' to 'auto' globally */
-tr {
-    page-break-inside: auto; 
+.muted { color: #6b6780; }
+.center { text-align: center; }
+.right { text-align: right; }
+.nowrap { white-space: nowrap; }
+.keep { page-break-inside: avoid; }
+
+/* ---------------- Cover band ---------------- */
+
+.cover {
+    margin: -40pt -38pt 0 -38pt;
+    background: #2b2170;
+    color: #ffffff;
+    padding: 26pt 38pt 24pt 38pt;
 }
 
-th {
-    background: #2D1B69;
-    padding: 8px 10px;
-    text-align: left;
-    font-size: 9px;
-    font-weight: 600;
-    color: #AFA9EC;
-    text-transform: uppercase;
+.cover-top td {
+    vertical-align: middle;
 }
 
-th.center,
-td.center {
-    text-align: center;
+.cover-logo {
+    width: 40pt;
+    height: 40pt;
 }
 
-td {
-    padding: 8px 10px;
-    font-size: 11px;
-    color: #1A1714;
-    border-bottom: 0.5px solid #EEECE7;
-}
-
-tr:nth-child(even) td {
-    background: #FAFAF8;
-}
-
-.table-wrap {
-    border: 0.5px solid #AFA9EC;
-    border-radius: 8px;
-}
-
-/* Executive Insight Callout Box */
-.insight-box {
-    width: 95%;
-    box-sizing: border-box;
-    border: 1px solid #d9d6e3;
-    background: #faf9fc;
-    padding: 18px 20px;
-    page-break-inside: avoid;
-    margin-top: 15px;
-    margin-bottom: 20px;
-}
-
-.insight-title {
-    font-size: 16px;
+.school-name {
+    font-size: 11pt;
     font-weight: bold;
-    color: #24134f;
-    margin-bottom: 4px;
+    color: #ffffff;
 }
 
-.insight-subtitle {
-    font-size: 9px;
-    color: #777777;
-    margin-bottom: 15px;
+.school-addr {
+    font-size: 7.5pt;
+    color: #cfc9f5;
+    margin-top: 2pt;
 }
 
-.insight-metrics {
-    width: 100%;
-    border-collapse: collapse;
-    table-layout: fixed;
-    margin-bottom: 16px;
+.cover-tag {
+    font-size: 7pt;
+    font-weight: bold;
+    letter-spacing: 1pt;
+    text-transform: uppercase;
+    color: #cfc9f5;
 }
 
-.insight-metrics td.metric-card {
-    width: 32%;
+.report-title {
+    font-size: 22pt;
+    font-weight: bold;
+    color: #ffffff;
+    margin-top: 20pt;
+    line-height: 1.15;
+}
+
+.report-meta {
+    margin-top: 10pt;
+}
+
+.chip {
+    display: inline-block;
+    font-size: 7.5pt;
+    font-weight: bold;
+    padding: 3pt 8pt;
+    margin-right: 4pt;
+    border-radius: 9pt;
+    background: #3d3189;
+    color: #ffffff;
+    border: 0.75pt solid #5a4cb4;
+}
+
+.chip-final { background: #e7f6ee; color: #11683f; border-color: #a7dcbf; }
+.chip-live  { background: #fff4e0; color: #8a5300; border-color: #f2c77a; }
+
+.cover-accent {
+    margin: 0 -38pt;
+    height: 3pt;
+    background: #7c6cf0;
+}
+
+/* ---------------- Highlights strip ---------------- */
+
+.highlights {
+    margin-top: 16pt;
+    border: 0.75pt solid #e4e1ee;
+    border-radius: 8pt;
+}
+
+.highlights td {
+    width: 25%;
+    padding: 12pt 14pt;
+    vertical-align: top;
+    border-left: 0.75pt solid #eceaf3;
+}
+
+.highlights td.first {
+    border-left: none;
+    background: #f5f3fd;
+    border-radius: 8pt 0 0 8pt;
+}
+
+.hl-label {
+    font-size: 6.8pt;
+    font-weight: bold;
+    letter-spacing: 0.6pt;
+    text-transform: uppercase;
+    color: #6b6780;
+}
+
+.hl-value {
+    font-size: 19pt;
+    font-weight: bold;
+    color: #2b2170;
+    margin-top: 4pt;
+    line-height: 1.1;
+}
+
+.hl-value small {
+    font-size: 9pt;
+    color: #8b87a0;
+    font-weight: normal;
+}
+
+.hl-sub {
+    font-size: 7.5pt;
+    color: #6b6780;
+    margin-top: 3pt;
+}
+
+.hl-date {
+    font-size: 9pt;
+    font-weight: bold;
+    color: #1f1b2e;
+    margin-top: 5pt;
+}
+
+.pill {
+    display: inline-block;
+    font-size: 7pt;
+    font-weight: bold;
+    padding: 2pt 7pt;
+    border-radius: 8pt;
+    border: 0.75pt solid;
+    white-space: nowrap;
+}
+
+.trend-up   { color: #11683f; }
+.trend-down { color: #b42318; }
+
+/* ---------------- Sections ---------------- */
+
+.section {
+    margin-top: 20pt;
+}
+
+.section-head {
+    page-break-after: avoid;
+    margin-bottom: 8pt;
+}
+
+.section-head td {
+    vertical-align: middle;
+}
+
+.section-num {
+    width: 20pt;
+    height: 10pt;
+    padding: 5pt 0;
+    border-radius: 5pt;
+    background: #2b2170;
+    color: #ffffff;
+    font-size: 8.5pt;
+    font-weight: bold;
+    text-align: center;
+    line-height: 10pt;
+}
+
+.section-title {
+    font-size: 12.5pt;
+    font-weight: bold;
+    color: #1f1b2e;
+    padding-left: 8pt;
+}
+
+.section-desc {
+    font-size: 8pt;
+    color: #6b6780;
+    padding-left: 8pt;
+}
+
+.subhead {
+    font-size: 7.5pt;
+    font-weight: bold;
+    letter-spacing: 0.6pt;
+    text-transform: uppercase;
+    color: #4c3bb0;
+    margin: 12pt 0 6pt;
+    page-break-after: avoid;
+}
+
+/* ---------------- KPI cards ---------------- */
+
+.kpis td.gap {
+    width: 2%;
+}
+
+.kpi {
+    width: 23.5%;
+    border: 0.75pt solid #e4e1ee;
+    border-radius: 7pt;
+    padding: 10pt 11pt;
+    vertical-align: top;
     background: #ffffff;
-    border: 1px solid #e2dfea;
-    border-radius: 6px;
-    padding: 10px 12px;
+}
+
+.kpi-bar {
+    height: 2.5pt;
+    border-radius: 2pt;
+    margin-bottom: 8pt;
+}
+
+.kpi-value {
+    font-size: 17pt;
+    font-weight: bold;
+    line-height: 1.1;
+    margin-top: 3pt;
+}
+
+/* ---------------- Bars ---------------- */
+
+.track {
+    height: 6pt;
+    background: #eeecf4;
+    border-radius: 3pt;
+}
+
+.fill {
+    height: 6pt;
+    border-radius: 3pt;
+}
+
+.stack {
+    margin-top: 12pt;
+    border-radius: 4pt;
+}
+
+.stack td {
+    height: 9pt;
+    padding: 0;
+}
+
+.legend {
+    margin-top: 6pt;
+    font-size: 7.5pt;
+    color: #6b6780;
+}
+
+.dot {
+    display: inline-block;
+    width: 6pt;
+    height: 6pt;
+    border-radius: 3pt;
+    margin-right: 3pt;
+}
+
+.legend span.item {
+    margin-right: 12pt;
+}
+
+/* ---------------- Data tables ---------------- */
+
+/* table-layout: fixed lets Dompdf repeat <thead> on every page of a long table. */
+.data {
+    border: 0.75pt solid #e4e1ee;
+    table-layout: fixed;
+}
+
+.data thead tr {
+    page-break-after: avoid;
+}
+
+.data th {
+    background: #f5f3fd;
+    color: #4c3bb0;
+    font-size: 6.8pt;
+    font-weight: bold;
+    letter-spacing: 0.5pt;
+    text-transform: uppercase;
+    text-align: left;
+    padding: 7pt 9pt;
+    border-bottom: 0.75pt solid #e4e1ee;
+}
+
+.data td {
+    padding: 7pt 9pt;
+    font-size: 8.8pt;
+    border-bottom: 0.75pt solid #f0eef5;
+    vertical-align: middle;
+}
+
+.data tr.alt td {
+    background: #fbfaff;
+}
+
+.data tr {
+    page-break-inside: avoid;
+}
+
+.rank {
+    display: inline-block;
+    width: 17pt;
+    height: 17pt;
+    line-height: 17pt;
+    border-radius: 9pt;
+    font-size: 8pt;
+    font-weight: bold;
+    text-align: center;
+    border: 0.75pt solid;
+}
+
+.mono {
+    font-family: "Courier New", monospace;
+    font-size: 8pt;
+    color: #6b6780;
+}
+
+.empty {
+    padding: 14pt 9pt;
+    text-align: center;
+    color: #8b87a0;
+    font-style: italic;
+}
+
+/* ---------------- Rating distribution & bar rows ---------------- */
+
+.bars td {
+    padding: 4pt 0;
+    vertical-align: middle;
+    font-size: 8.5pt;
+}
+
+.bars td.label {
+    width: 30%;
+    padding-right: 8pt;
+}
+
+.bars td.count {
+    width: 16%;
+    text-align: right;
+    font-weight: bold;
+    padding-left: 8pt;
+}
+
+/* ---------------- Question columns ---------------- */
+
+.cols > tbody > tr > td {
+    width: 49%;
     vertical-align: top;
 }
 
-.insight-metrics td.metric-gap {
+.cols > tbody > tr > td.gap {
     width: 2%;
-    background: transparent;
-    border: none;
 }
 
-.metric-label {
-    font-size: 8px;
-    text-transform: uppercase;
-    color: #777777;
-    margin-bottom: 4px;
-}
-
-.metric-value {
-    font-size: 18px;
-    font-weight: bold;
-    color: #24134f;
-}
-
-.metric-description {
-    font-size: 8px;
-    color: #777777;
-    margin-top: 2px;
-}
-
-.insight-section {
-    border-top: 1px solid #e3e0e8;
-    padding-top: 10px;
-    margin-top: 10px;
-}
-
-.section-label {
-    font-size: 9px;
+.col-head {
+    font-size: 7.5pt;
     font-weight: bold;
     text-transform: uppercase;
-    color: #5b21b6;
-    margin-bottom: 4px;
+    letter-spacing: 0.5pt;
+    padding: 6pt 9pt;
+    border: 0.75pt solid;
+    border-bottom: none;
+    border-radius: 6pt 6pt 0 0;
+}
+
+.col-head.good { background: #e7f6ee; color: #11683f; border-color: #a7dcbf; }
+.col-head.bad  { background: #fdecea; color: #b42318; border-color: #f4b7b0; }
+
+/* ---------------- Insights ---------------- */
+
+.insights {
+    border: 0.75pt solid #e4e1ee;
+    border-left: 3pt solid #4c3bb0;
+    border-radius: 6pt;
+    background: #fbfaff;
+    padding: 4pt 14pt 10pt;
+}
+
+.insight {
+    padding-top: 9pt;
+    page-break-inside: avoid;
+}
+
+.insight + .insight {
+    border-top: 0.75pt solid #eceaf3;
+    margin-top: 9pt;
+}
+
+.insight-label {
+    font-size: 7.2pt;
+    font-weight: bold;
+    letter-spacing: 0.5pt;
+    text-transform: uppercase;
+    color: #4c3bb0;
+    margin-bottom: 3pt;
 }
 
 .insight-body {
-    font-size: 10px;
+    font-size: 9pt;
     line-height: 1.55;
-    color: #333333;
-    margin: 0;
+    color: #2e2a3d;
 }
 
-.footer {
-    margin-top: 2.5rem;
-    padding: 10px 36px;
-    border-top: 2px solid #2D1B69;
-    display: table;
-    width: 100%;
-    background: #EEEDFE;
+.note {
+    border: 0.75pt dashed #d6d2e6;
+    border-radius: 6pt;
+    padding: 10pt 12pt;
+    font-size: 8.5pt;
+    color: #6b6780;
 }
-
-.footer-left {
-    display: table-cell;
-    font-size: 9px;
-    color: #3C3489;
-}
-
-.footer-right {
-    display: table-cell;
-    text-align: right;
-    font-size: 9px;
-    color: #534AB7;
-}
-
-.rating-distribution-report { margin: 18px 0; padding: 12px 14px; border: 1px solid #e2dfea; border-radius: 6px; page-break-inside: avoid; }
-.rating-distribution-report .section-title { margin-top: 0; margin-bottom: 4px; }
-.rating-distribution-caption { margin-bottom: 10px; color: #777; font-size: 8px; }
-.rating-report-row { display: table; width: 100%; margin: 7px 0; font-size: 8px; }
-.rating-report-row > span, .rating-report-row > strong { display: table-cell; width: 25%; vertical-align: middle; }
-.rating-report-row > strong { width: 8%; text-align: right; color: #24134f; }
-.rating-report-track { display: table-cell; width: 67%; height: 8px; background: #f0edf5; vertical-align: middle; }
-.rating-report-track span { display: block; height: 8px; }
-
-@page {
-    size: A4;
-    margin: 0;
-}
-
 
 </style>

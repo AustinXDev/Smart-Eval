@@ -14,7 +14,10 @@ require_once __DIR__ . '/../app/config/archive-database.php';
 use App\Repositories\ArchiveRepo\ArchiveRepository;
 use App\Repositories\LogRepo\ActivityLogRepository;
 use App\Services\LoggingServices\ActivityLogService;
+use App\Core\Container;
 use App\Services\BackupServices\GoogleDriveService;
+use App\Services\BackupServices\ArchiveBundleService;
+use App\Services\BackupServices\BackupZip;
 use App\Services\BackupServices\ArchiveBackupService;
 use App\Services\ArchiveServices\ArchiveCleanupService;
 use App\Services\ArchiveServices\ArchiveService;
@@ -163,12 +166,23 @@ try {
         $tokenStorage
     );
 
+    // Backup ZIP for Google Drive: encrypted data backup, department
+    // summary PDF and student/administrator activity logs (.xlsx).
+    $bundleService = new ArchiveBundleService(
+        $pdo,
+        $archivePdo,
+        (new Container($pdo, $archivePdo))->reportService(),
+        BackupZip::fromEnv(),
+        $backupDirectory
+    );
+
     // Initialize backup service.
     $backupService = new ArchiveBackupService(
         $archivePdo,
         $databaseExportService,
         $encryptionService,
-        $googleService
+        $googleService,
+        $bundleService
     );
 
     $readinessService = new ArchiveReadinessService(

@@ -1,161 +1,48 @@
 <?php
 
-use App\helpers\ReportTheme;
-use App\helpers\ReportViewHelpers;
+/* 1 · Participation: KPI cards and a stacked completion bar. */
 
-$funnel = $data['funnel'] ?? [];
-
-$totalEnrolled = (int) (
-    $funnel['total_enrolled'] ?? 0
-);
-
-$totalCompleted = (int) (
-    $funnel['total_completed'] ?? 0
-);
-
-$totalIncomplete = (int) (
-    $funnel['total_incomplete'] ?? 0
-);
-
-$totalUnresponsive = (int) (
-    $funnel['total_unresponsive'] ?? 0
-);
-
-$completionRate = $totalEnrolled > 0
-    ? round(($totalCompleted / $totalEnrolled) * 100)
-    : 0;
-
-$trendValues = $data['mean_score_trend'] ?? [];
-$totalPeriods = count($trendValues);
-
-$currentPeriod = $totalPeriods > 0 ? $trendValues[$totalPeriods - 1] : [];
-
-$previousPeriod = $totalPeriods > 1 ? $trendValues[$totalPeriods - 2] : [];
-
-$currentAverage = (float) (
-    $currentPeriod['final_average']
-    ?? 0
-);
-
-$previousAverage = (float) (
-    $previousPeriod['final_average']
-    ?? 0
-);
-
-$growth          = 0;
-$growthPercent   = 0;
-$isPositive      = true;
-
-if ($previousAverage > 0) {
-
-    $growth = $currentAverage - $previousAverage;
-    $growthPercent = ($growth / $previousAverage) * 100;
-    $isPositive = $growth >= 0;
-
-}
-
-$formattedGrowth = ($isPositive ? '+' : '') . ReportViewHelpers::number($growth);
+$participationCards = [
+    ['Enrolled students', $enrolled, 'Expected to evaluate', '#2b2170', '#7c6cf0', null],
+    ['Completed', $completed, 'Submitted every evaluation', '#11683f', '#22a06b', $share($completed)],
+    ['Incomplete', $incomplete, 'Started, some remaining', '#8a5300', '#f5a524', $share($incomplete)],
+    ['Unresponsive', $unresponsive, 'No submission yet', '#b42318', '#f04438', $share($unresponsive)],
+];
 
 ?>
+<div class="section keep">
+    <?= $sectionHead(1, 'Participation', 'How many enrolled students completed their teacher evaluations.') ?>
 
-<span class="section-title">
-    <?= ReportViewHelpers::sectionAccent() ?>
-    Executive Summary
-</span>
+    <table class="kpis">
+        <tr>
+            <?php foreach ($participationCards as $index => [$label, $value, $hint, $ink, $accent, $pct]): ?>
+                <?php if ($index > 0): ?><td class="gap"></td><?php endif; ?>
+                <td class="kpi">
+                    <div class="kpi-bar" style="background:<?= $accent ?>;"></div>
+                    <div class="hl-label"><?= $label ?></div>
+                    <div class="kpi-value" style="color:<?= $ink ?>;"><?= number_format($value) ?></div>
+                    <div class="hl-sub">
+                        <?= $hint ?><?php if ($pct !== null && $enrolled > 0): ?> · <strong><?= round($pct) ?>%</strong><?php endif; ?>
+                    </div>
+                </td>
+            <?php endforeach; ?>
+        </tr>
+    </table>
 
-<table class="stat-grid">
-    <tr>
-        <td class="stat-card neutral">
-            <p class="stat-label">Total Students</p>
-            <p 
-            class="stat-value"
-            style="
-              color:#27500A; 
-              font-size: 18px; 
-              font-weight: bold;
-              margin: 8px;
-            "
-            >
-              <?= $totalEnrolled ?>
-            </p>
-            <p class="stat-sub" style="color:#639922;">Total Enrolled</p>
-        </td>
-        <td class="stat-card neutral">
-            <p class="stat-label">Completed</p>
-
-            <p 
-            class="stat-value" 
-            style="
-              color:#27500A; 
-              font-size: 18px; 
-              font-weight: bold;
-              margin: 8px;
-            ">
-              <?= $totalCompleted ?>
-            </p>
-
-            <p class="stat-sub" style="color:#639922;">fully submitted</p>
-        </td>
-        <td class="stat-card neutral">
-            <p class="stat-label">Incomplete</p>
-            <p 
-              class="stat-value" 
-              style="
-                color:#BA7517;
-                font-size: 18px; 
-                font-weight: bold;
-                margin: 8px;
-              ">
-              <?= $totalIncomplete ?>
-            </p>
-            <p class="stat-sub" style="color:#EF9F27;">partially completed</p>
-        </td>
-    </tr>
-    <tr>
-        <td class="stat-card neutral">
-            <p class="stat-label">Unresponsive</p>
-            <p 
-              class="stat-value" 
-              style="
-                color:#791F1F;
-                font-size: 18px; 
-                font-weight: bold;
-                margin: 8px;
-              ">
-              <?= $totalUnresponsive ?>
-            </p>
-            <p class="stat-sub" style="color:#E24B4A;">no submission</p>
-        </td>
-        <td class="stat-card neutral">
-            <p class="stat-label">Completion Rate</p>
-            <p 
-              class="stat-value" 
-              style="
-                color:#2D1B69;
-                font-size: 18px; 
-                font-weight: bold;
-                margin: 8px;
-            ">
-              <?= $completionRate ?>%
-            </p>
-            <p class="stat-sub" style="color:#534AB7;">evaluation completion</p>
-        </td>
-        <td class="stat-card hero-card">
-            <div class="stat-title">Overall Mean Score</div>
-            <div class="stat-number score-value"><?= $currentAverage ?></div>
-
-            <?php if ($previousAverage > 0): ?>
-
-              <div class="growth-badge <?= $isPositive ? 'positive' : 'negative' ?>">
-                  <span class="growth-arrow"><?= $isPositive ? '▲' : '▼' ?></span>
-                  <?= $formattedGrowth ?> vs prev. period
-              </div>
-            
-            <?php else: ?>
-
-
-            <?php endif ?>
-            <div class="stat-sub">out of 5.00</div>
-        </td>
-    </tr>
-</table>
+    <?php if ($enrolled > 0): ?>
+        <table class="stack">
+            <tr>
+                <?php foreach ([[$completed, '#22a06b'], [$incomplete, '#f5a524'], [$unresponsive, '#f04438']] as [$count, $color]): ?>
+                    <?php if ($count > 0): ?>
+                        <td style="width:<?= round($share($count), 2) ?>%;background:<?= $color ?>;"></td>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </tr>
+        </table>
+        <div class="legend">
+            <span class="item"><span class="dot" style="background:#22a06b;"></span>Completed <?= round($share($completed)) ?>%</span>
+            <span class="item"><span class="dot" style="background:#f5a524;"></span>Incomplete <?= round($share($incomplete)) ?>%</span>
+            <span class="item"><span class="dot" style="background:#f04438;"></span>Unresponsive <?= round($share($unresponsive)) ?>%</span>
+        </div>
+    <?php endif; ?>
+</div>

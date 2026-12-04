@@ -4,7 +4,7 @@ import {
   showConfirmation,
 } from "../../../modal/modal.js";
 import { initTableButtonEvents } from "../../shared/table-config.js";
-import { dept, periodId, tableInstances } from "./state.js";
+import { dept, periodId, currentPeriodId, tableInstances } from "./state.js";
 import { populateHistoryModal } from "./history_modal.js";
 
 function bindSearchInputs() {
@@ -30,7 +30,8 @@ function bindExportPdf() {
       return;
     }
 
-    const url = `report/evaluation-summary&dept=${dept}&period_id=${periodId || ""}`;
+    // Read the period when clicked: View History may have loaded another one.
+    const url = `report/evaluation-summary&dept=${dept}&period_id=${currentPeriodId()}`;
 
     showConfirmation({
       title: "Export to PDF",
@@ -51,7 +52,7 @@ function bindExportRankingExcel() {
         return;
       }
 
-      const url = `report/teacher-ranking?dept=${dept}&period_id=${periodId}`;
+      const url = `report/teacher-ranking?dept=${dept}&period_id=${currentPeriodId()}`;
 
       showConfirmation({
         title: "Export to Excel",
