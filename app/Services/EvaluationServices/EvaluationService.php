@@ -232,6 +232,11 @@ class EvaluationService
         }
 
         /*
+         * No overlapping schedules in the same department
+         */
+        $this->assertNoOverlap($department, $startDate, $endDate);
+
+        /*
          * Determine active status
          */
         $now = time();
@@ -435,20 +440,9 @@ class EvaluationService
 
 
         /*
-         * Overlap check
+         * No overlapping schedules in the same department
          */
-        if ($this->evaluationRepo->hasOverlapExcludeId(
-            $academicYear,
-            $semester,
-            $department,
-            date('Y-m-d H:i:s', $startTimestamp),
-            date('Y-m-d H:i:s', $endTimestamp),
-            $periodId
-        )) {
-            throw new RuntimeException(
-                'Evaluation period overlaps with an existing schedule for this department and semester.'
-            );
-        }
+        $this->assertNoOverlap($department, $startDate, $endDate, $periodId);
 
 
         /*
@@ -577,6 +571,106 @@ class EvaluationService
 
         }
 
+    }
+
+
+    /**
+     * Change only the end date of the running (active) period.
+     * The new end must be in the future and must not run into another
+     * scheduled period of the same department.
+     */
+    public function updateActiveEndDate(
+        int $periodId,
+        string $endDateInput
+    ): EvaluationPeriod {
+
+        if ($periodId <= 0) {
+            throw new RuntimeException('Invalid period.');
+        }
+
+        $period = $this->evaluationRepo->findById($periodId);
+
+        if (!$period) {
+            throw new RuntimeException('Evaluation period not found.');
+        }
+
+        if ($period->isClosed()) {
+            throw new RuntimeException('This evaluation period is already closed.');
+        }
+
+        if (!$period->isActive()) {
+            throw new RuntimeException('Only the active evaluation period can have its end date changed here.');
+        }
+
+        $endTimestamp = strtotime(trim($endDateInput));
+
+        if ($endTimestamp === false) {
+            throw new RuntimeException('Invalid end date.');
+        }
+
+        $endDate = date('Y-m-d H:i:s', $endTimestamp);
+
+        if ($endDate === $period->getEndDate()) {
+            throw new RuntimeException('The end date is unchanged.');
+        }
+
+        // Leave a small margin so the scheduler does not close it right away.
+        if ($endTimestamp < time() + self::MIN_REMAINING_SECONDS) {
+            throw new RuntimeException(
+                'The new end date must be at least ' . (self::MIN_REMAINING_SECONDS / 60) . ' minutes from now.'
+            );
+        }
+
+        $startTimestamp = strtotime($period->getStartDate());
+
+        if ($startTimestamp !== false && $endTimestamp <= $startTimestamp) {
+            throw new RuntimeException('The end date must be later than the start date.');
+        }
+
+        // The running window starts at the earlier of its start date and now
+        // (a force-activated period can still have a future start date).
+        $windowStart = date('Y-m-d H:i:s', min($startTimestamp ?: time(), time()));
+
+        $this->assertNoOverlap($period->getDepartment(), $windowStart, $endDate, $periodId);
+
+        if (!$this->evaluationRepo->updateEndDate($periodId, $endDate)) {
+            throw new RuntimeException('The end date could not be updated. Reload the page and try again.');
+        }
+
+        return $this->evaluationRepo->findById($periodId);
+    }
+
+
+    /** Minimum time left when changing an active period's end date. */
+    private const MIN_REMAINING_SECONDS = 15 * 60;
+
+
+    /**
+     * Stops a schedule from overlapping another open period of the same department.
+     */
+    private function assertNoOverlap(
+        string $department,
+        string $startDate,
+        string $endDate,
+        ?int $excludePeriodId = null
+    ): void {
+
+        $conflict = $this->evaluationRepo->findOverlapping($department, $startDate, $endDate, $excludePeriodId);
+
+        if ($conflict === null) {
+            return;
+        }
+
+        $format = static fn (string $value): string => date('M j, Y g:i A', strtotime($value));
+
+        throw new RuntimeException(sprintf(
+            'This schedule overlaps the %s evaluation period A.Y. %s %s (%s – %s). Choose dates that do not overlap.',
+            strtolower($department) === 'shs' ? 'SHS' : 'College',
+            $conflict['academic_year'],
+            $conflict['semester'],
+            $format($conflict['start_date']),
+            $format($conflict['end_date'])
+        ));
     }
 
 

@@ -284,7 +284,19 @@ function renderPeriodRow(period) {
       iconButton("deleteBtn", "fa-trash-alt", "Delete period", "hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"),
     ];
   } else if (status === "Active") {
+    // Active: only the end date can change (extend or shorten), then close.
+    const endButton = `
+      <button type="button" data-id="${id}"
+        data-label="${escapeHTML(label)}"
+        data-dept="${escapeHTML(DEPARTMENT[String(period.target_dept ?? "").toLowerCase()] ?? String(period.target_dept ?? ""))}"
+        data-start="${escapeHTML(String(period.start_date ?? ""))}"
+        data-end="${escapeHTML(String(period.end_date ?? ""))}"
+        title="Change end date" aria-label="Change end date: ${escapeHTML(label)}"
+        class="editEndBtn flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors duration-150 hover:border-[#6010FF]/30 hover:bg-[#6010FF]/5 hover:text-[#6010FF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6010FF]">
+        <i class="fa-solid fa-calendar-plus text-xs" aria-hidden="true"></i>
+      </button>`;
     actions = [
+      endButton,
       iconButton("closeBtn", "fa-stop", "Close period", "hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"),
     ];
   } else {

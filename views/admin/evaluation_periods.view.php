@@ -283,6 +283,7 @@ $lineSkeleton = static fn (string $w): string => '<span class="inline-block h-3 
     <?php require_once __DIR__ . '/../partials/modals/periods/create_evaluation_modal.php'; ?>
     <?php require_once __DIR__ . '/../partials/modals/periods/confirmation_modal.php'; ?>
     <?php require_once __DIR__ . '/../partials/modals/periods/edit_evaluation_modal.php'; ?>
+    <?php require_once __DIR__ . '/../partials/modals/periods/edit_end_date_modal.php'; ?>
 
   </div>
 

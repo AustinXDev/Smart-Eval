@@ -1584,3 +1584,10 @@ html[data-theme="dark"] #hero .hero-btn-ghost {
 html[data-theme="dark"] #hero .hero-btn-ghost:hover {
   background-color: rgb(255 255 255 / 0.12);
 }
+
+/* White fills inside the banners (progress bars, the Settings avatar) stay
+   light in dark mode: the generic .bg-white remap above would turn them into
+   the dark surface colour, so bars looked black on the dark track. */
+html[data-theme="dark"] #hero .bg-white {
+  background-color: var(--dk-text);
+}

@@ -1,58 +1,37 @@
 <?php
 
-return static function ($canvas, string $generatedAt): void {
+/**
+ * Footer for the Teacher Evaluation Report, drawn on every page:
+ *   left:  "Smart-Eval · Teacher Evaluation Report · <label>"  +  generated time
+ *   right: "Page X of Y"  +  "CONFIDENTIAL"
+ * The bottom page margin in Evaluation/style.php (56pt) leaves room for it.
+ */
+return static function ($canvas, string $generatedAt, string $label = ''): void {
     $canvas->page_script(
-        static function (
-            int $pageNumber,
-            int $pageCount,
-            $canvas,
-            $fontMetrics
-        ) use ($generatedAt): void {
-            if ($pageNumber !== $pageCount) {
-                return;
-            }
-
+        static function (int $pageNumber, int $pageCount, $canvas, $fontMetrics) use ($generatedAt, $label): void {
             $font = $fontMetrics->getFont('Arial', 'normal');
-            $boldFont = $fontMetrics->getFont('Arial', 'bold');
-            $pageWidth = $canvas->get_width();
-            $pageHeight = $canvas->get_height();
-            $sideInset = 27.0;
-            $ruleY = $pageHeight - 42.0;
-            $textY = $pageHeight - 28.0;
-            $rightText = 'Asian Institute of Technology and Education  ·  CONFIDENTIAL';
+            $bold = $fontMetrics->getFont('Arial', 'bold');
+            $width = $canvas->get_width();
+            $height = $canvas->get_height();
+            $inset = 38.0;
+            $ruleY = $height - 40.0;
+            $lineOne = $height - 30.0;
+            $lineTwo = $height - 20.0;
 
-            $canvas->line(
-                $sideInset,
-                $ruleY,
-                $pageWidth - $sideInset,
-                $ruleY,
-                [0.89, 0.88, 0.92],
-                0.7
-            );
+            $brand = [0.17, 0.13, 0.44];
+            $muted = [0.42, 0.40, 0.50];
 
-            $canvas->text(
-                $sideInset,
-                $textY,
-                'Smart-Eval  ·  Generated ' . $generatedAt,
-                $font,
-                7,
-                [0.24, 0.20, 0.54]
-            );
+            $canvas->line($inset, $ruleY, $width - $inset, $ruleY, [0.89, 0.88, 0.93], 0.75);
 
-            $rightWidth = $fontMetrics->getTextWidth(
-                $rightText,
-                $font,
-                7
-            );
+            $title = 'Smart-Eval  ·  Teacher Evaluation Report' . ($label !== '' ? '  ·  ' . $label : '');
+            $canvas->text($inset, $lineOne, $title, $bold, 7, $brand);
+            $canvas->text($inset, $lineTwo, 'Generated ' . $generatedAt, $font, 6.5, $muted);
 
-            $canvas->text(
-                $pageWidth - $sideInset - $rightWidth,
-                $textY,
-                $rightText,
-                $boldFont,
-                7,
-                [0.33, 0.29, 0.59]
-            );
+            $page = 'Page ' . $pageNumber . ' of ' . $pageCount;
+            $canvas->text($width - $inset - $fontMetrics->getTextWidth($page, $bold, 7), $lineOne, $page, $bold, 7, $brand);
+
+            $note = 'Asian Institute of Technology and Education  ·  CONFIDENTIAL';
+            $canvas->text($width - $inset - $fontMetrics->getTextWidth($note, $font, 6.5), $lineTwo, $note, $font, 6.5, $muted);
         }
     );
 };

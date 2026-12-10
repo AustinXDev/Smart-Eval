@@ -87,6 +87,21 @@ export async function createPeriod(formData) {
   }
 }
 
+/** Change only the end date of the active period. */
+export async function updatePeriodEndDate(periodId, endDate) {
+  try {
+    return await post("evaluation/update_end_date.php", {
+      period_id: Number(periodId),
+      end_date: endDate,
+    });
+  } catch (error) {
+    return {
+      status: "error",
+      message: error.message,
+    };
+  }
+}
+
 export async function updatePeriod(formData) {
   try {
     return await post("evaluation/update.php", formData);

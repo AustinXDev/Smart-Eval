@@ -482,6 +482,66 @@ class EvaluationRepository
     }
 
 
+    /**
+     * First period in the department whose schedule overlaps [start, end),
+     * whatever its academic year or semester. Closed periods are ignored.
+     * A running period counts from now if it was activated early (force-activate
+     * keeps its future start_date), so its real window is LEAST(start_date, now).
+     *
+     * @return array{period_id:int, academic_year:string, semester:string, start_date:string, end_date:string}|null
+     */
+    public function findOverlapping(
+        string $department,
+        string $startDate,
+        string $endDate,
+        ?int $excludePeriodId = null
+    ): ?array {
+
+        $stmt = $this->pdo->prepare("
+            SELECT period_id, academic_year, semester, start_date, end_date
+            FROM evaluation_periods
+            WHERE target_dept = :dept
+              AND is_closed = 0
+              AND period_id <> :exclude
+              AND (CASE WHEN is_active = 1 THEN LEAST(start_date, :now) ELSE start_date END) < :endDate
+              AND end_date > :startDate
+            ORDER BY start_date
+            LIMIT 1
+        ");
+
+        $stmt->execute([
+            'dept' => $department,
+            'exclude' => $excludePeriodId ?? 0,
+            'now' => date('Y-m-d H:i:s'),
+            'endDate' => $endDate,
+            'startDate' => $startDate,
+        ]);
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ?: null;
+    }
+
+
+    /** Changes only the end date of a period. */
+    public function updateEndDate(
+        int $periodId,
+        string $endDate
+    ): bool {
+
+        $stmt = $this->pdo->prepare("
+            UPDATE evaluation_periods
+            SET end_date = ?
+            WHERE period_id = ?
+              AND is_closed = 0
+        ");
+
+        $stmt->execute([$endDate, $periodId]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+
     //Update
     public function update(
         EvaluationPeriod $period

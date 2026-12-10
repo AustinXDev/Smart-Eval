@@ -131,6 +131,7 @@ final class ApiSecurity
             'questionnaires/activate_question.php',
             'evaluation/create.php',
             'evaluation/update.php',
+            'evaluation/update_end_date.php',
             'evaluation/delete.php',
             'evaluation/force_active.php',
             'evaluation/force_close.php',

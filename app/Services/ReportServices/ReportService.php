@@ -180,9 +180,17 @@ final class ReportService
             . DIRECTORY_SEPARATOR
             . 'footer.php';
 
+        $footerInfo = is_array($data['info'] ?? null) ? $data['info'] : [];
+        $footerMeta = is_array($data['meta'] ?? null) ? $data['meta'] : [];
+
         $registerTeacherFooter(
             $canvas,
-            date('F j, Y \a\t h:i A')
+            date('F j, Y \a\t h:i A'),
+            trim(
+                (string) ($footerInfo['full_name'] ?? $footerMeta['teacher'] ?? '')
+                . ' · A.Y. ' . ($footerMeta['period'] ?? ''),
+                ' ·'
+            )
         );
 
         // Not encrypted: Gmail's preview and many phone PDF apps treat any

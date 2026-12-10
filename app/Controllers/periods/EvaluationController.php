@@ -82,6 +82,18 @@ class EvaluationController
     }
 
 
+    public function updateEndDate(
+        array $data
+    ): EvaluationPeriod {
+
+        return $this->service->updateActiveEndDate(
+            (int) ($data['period_id'] ?? 0),
+            (string) ($data['end_date'] ?? '')
+        );
+
+    }
+
+
     public function delete(
         array $data
     ): void {

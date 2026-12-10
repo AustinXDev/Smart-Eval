@@ -10,11 +10,13 @@ import {
   initUpdatePeriodForm,
 } from "./components/periodForm.js";
 import { initEvaluationTable } from "./table.js";
+import { initEndDateForm, openEndDateModal } from "./components/periodEndDate.js";
 import { initAutoRefresh, stopAutoRefresh } from "./components/autoRefresh.js";
 import { logout } from "../shared/logout.js";
 
 initCreatePeriodForm();
 initUpdatePeriodForm();
+initEndDateForm();
 
 initEvaluationTable().then(() => {
   initAutoRefresh(60000, false);
@@ -35,6 +37,7 @@ document.addEventListener("click", (e) => {
   const closeBtn = e.target.closest(".closeBtn");
   const downloadBtn = e.target.closest(".downloadBtn");
   const editBtn = e.target.closest(".editBtn");
+  const editEndBtn = e.target.closest(".editEndBtn");
   const modalCloseBtn = e.target.closest("[data-close-modal]");
 
   if (createBtn) return handleCreateClick();
@@ -43,6 +46,7 @@ document.addEventListener("click", (e) => {
   if (closeBtn) return requestForceClose(closeBtn.dataset.id);
   if (downloadBtn) return handleDownloadClick(downloadBtn);
   if (editBtn) return handleEditClick(editBtn);
+  if (editEndBtn) return openEndDateModal(editEndBtn);
   if (modalCloseBtn) return closeModal(modalCloseBtn.dataset.closeModal);
 });
 
